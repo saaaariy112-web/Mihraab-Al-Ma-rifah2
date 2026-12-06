@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#064e3b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>مِحراب المعرفة — موسوعة اختبارات القرآن الكريم</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خطوط عربية فاخرة (Amiri للقرآن و Tajawal للواجهة) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <!-- مكتبة المؤثرات الصوتية Tone.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- مكتبة توليد ملفات PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- التنسيقات -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950 pb-16 sm:pb-0">
+
+    <!-- إشعار عائم للتنبيهات -->
+    <div id="toastNotification" class="hidden fixed bottom-20 sm:bottom-6 left-4 right-4 sm:left-6 sm:right-auto z-50 bg-emerald-950 text-white px-4 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center justify-center sm:justify-start gap-3 text-sm font-bold transition-all">
+        <span id="toastIcon" class="text-xl shrink-0">⏳</span>
+        <span id="toastMsg" class="leading-snug">جاري التحميل...</span>
+    </div>
+
+    <!-- قائمة الجوال الجانبية السريعة -->
+    <div id="mobileDrawerBackdrop" onclick="closeMobileMenu()" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 transition-opacity"></div>
+    <aside id="mobileDrawer" aria-hidden="true" class="fixed top-0 right-0 bottom-0 w-[86%] max-w-sm bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between overflow-y-auto">
+        <div>
+            <div class="bg-gradient-to-l from-emerald-950 to-teal-900 text-white p-5 flex items-center justify-between">
+                <div>
+                    <div class="font-extrabold text-lg text-amber-300">مِحراب المعرفة</div>
+                    <div class="text-xs text-emerald-100 mt-0.5">التنقل السريع في الموسوعة</div>
+                </div>
+                <button type="button" onclick="closeMobileMenu()" aria-label="إغلاق القائمة" class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl font-bold active:scale-95 transition">
+                    ✕
+                </button>
+            </div>
+
+            <nav class="p-4 space-y-2 text-right">
+                <button type="button" onclick="closeMobileMenu(); goHome();" class="w-full touch-target px-4 py-3 rounded-2xl bg-emerald-50 text-emerald-950 font-extrabold text-sm flex items-center gap-3 active:scale-[0.99] transition">
+                    <span class="text-xl">🏠</span>
+                    <span>الصفحة الرئيسية</span>
+                </button>
+
+                <div class="pt-2 pb-1 px-2 text-xs font-extrabold text-slate-400">مسارات الحفظ والمراجعة</div>
+                <button type="button" onclick="closeMobileMenu(); openSurahSelector();" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-teal-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">📖</span><span>اختبار السور (114 سورة)</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); openJuzSelector();" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-emerald-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">📚</span><span>اختبار الأجزاء المفردة (30)</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); openCumulativeSelector();" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-cyan-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">📈</span><span>الاختبار التراكمي للأجزاء</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+
+                <div class="pt-2 pb-1 px-2 text-xs font-extrabold text-slate-400">علوم القرآن والتدبر</div>
+                <button type="button" onclick="closeMobileMenu(); openAsbabSelector();" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-purple-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">📜</span><span>أسباب النزول (الواحدي)</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); openTajweedSelector();" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-sky-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">🎙️</span><span>أحكام التجويد</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); openMutashabihatSelector();" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-violet-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">🔁</span><span>متشابهات القرآن الكريم</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); openMeaningsSelector();" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-rose-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">🔤</span><span>معاني كلمات القرآن</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); startSpecialQuiz('parables');" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-indigo-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">⚖️</span><span>الأمثال في القرآن الكريم</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); startSpecialQuiz('stories');" class="w-full touch-target px-4 py-3 rounded-2xl hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-between active:bg-amber-50 transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">🕌</span><span>القصص في القرآن</span></span>
+                    <span class="text-slate-400">←</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); openHidayatSelector();" class="w-full touch-target px-4 py-3 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100 text-emerald-950 font-extrabold text-sm flex items-center justify-between transition">
+                    <span class="flex items-center gap-3"><span class="text-xl">🌟</span><span>هدايات القرآن (معالم التدبر)</span></span>
+                    <span class="text-emerald-700">←</span>
+                </button>
+
+                <div class="pt-3">
+                    <button type="button" onclick="closeMobileMenu(); startSpecialQuiz('grand_all');" class="w-full touch-target p-4 rounded-2xl bg-gradient-to-l from-emerald-900 to-teal-800 text-amber-300 font-extrabold text-sm flex items-center justify-between shadow-md active:scale-[0.99] transition">
+                        <span class="flex items-center gap-2.5"><span class="text-xl">👑</span><span>الاختبار الجامع (600 سؤال)</span></span>
+                        <span>←</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <div class="p-4 border-t border-slate-100 bg-slate-50 text-center text-xs text-slate-500">
+            إعداد: <strong class="text-emerald-900">الشيخ سارية عبدالله المكي</strong>
+        </div>
+    </aside>
+
+    <!-- الشريط العلوي المتجاوب -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 shadow-xs pt-safe">
+        <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="openMobileMenu()" aria-label="فتح قائمة الأقسام" class="w-11 h-11 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-900 border border-emerald-200/80 flex items-center justify-center text-xl shrink-0 transition">
+                    ☰
+                </button>
+                <div class="cursor-pointer min-w-0" onclick="goHome()">
+                    <h1 class="text-base sm:text-xl font-extrabold text-emerald-950 leading-tight truncate">مِحراب المعرفة</h1>
+                    <p class="text-xs text-slate-500 font-medium truncate">موسوعة اختبارات القرآن الكريم</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="toggleSound()" aria-label="تبديل الصوت" class="h-11 px-3 sm:px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+                    <span id="soundIcon" class="text-base">🔊</span>
+                    <span id="soundText" class="hidden md:inline">الصوت مفعل</span>
+                </button>
+                <button id="headerHomeBtn" type="button" onclick="goHome()" class="hidden h-11 items-center gap-1.5 px-3.5 sm:px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold text-xs sm:text-sm shadow transition">
+                    <span>🏠</span>
+                    <span>الرئيسية</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow py-4 sm:py-8 px-3.5 sm:px-6">
+        <div class="max-w-6xl mx-auto">
+
+            <!-- 1. شاشة البداية والأقسام الرئيسية -->
+            <section id="startScreen" class="space-y-6 sm:space-y-8 transition-all duration-300">
+                
+                <!-- القسم الترحيبي العلوي -->
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-xl border border-emerald-700/50 p-5 sm:p-10 text-center">
+                    <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#fbbf24 1.2px, transparent 1.2px); background-size: 22px 22px;"></div>
+                    
+                    <div class="relative z-10 max-w-3xl mx-auto">
+                        <div class="text-amber-300 flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                            <span class="font-quran text-4xl sm:text-5xl font-bold leading-none">﷽</span>
+                        </div>
+
+                        <div class="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold text-amber-300 mb-3">
+                            <span>✨</span>
+                            <span>الموسوعة التفاعلية للقرآن الكريم وعلومه</span>
+                        </div>
+
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-2.5 leading-snug">
+                            مرحباً بك في <span class="text-amber-400">مِحراب المعرفة</span>
+                        </h2>
+                        <p class="text-sm sm:text-base text-emerald-100/95 leading-relaxed max-w-2xl mx-auto mb-5 sm:mb-6">
+                            منصة متكاملة لاختبار الحفظ والتدبر في كتاب الله تعالى: اختر إحدى الأيقونات الأربع أدناه لفتح القائمة التفاعلية والانطلاق في رحلتك القرآنية مع شهادات فورية ونماذج PDF.
+                        </p>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 max-w-2xl mx-auto">
+                            <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-3">
+                                <div class="text-xl sm:text-2xl font-extrabold text-amber-400">114</div>
+                                <div class="text-xs sm:text-sm text-emerald-100 font-medium">سورة قرآنية</div>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-3">
+                                <div class="text-xl sm:text-2xl font-extrabold text-amber-400">30</div>
+                                <div class="text-xs sm:text-sm text-emerald-100 font-medium">جزءاً منفرداً وتراكمياً</div>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-3">
+                                <div class="text-xl sm:text-2xl font-extrabold text-amber-400">+10,000</div>
+                                <div class="text-xs sm:text-sm text-emerald-100 font-medium">مرجع معالم التدبر</div>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-3">
+                                <div class="text-xl sm:text-2xl font-extrabold text-amber-400">600</div>
+                                <div class="text-xs sm:text-sm text-emerald-100 font-medium">سؤال في الاختبار الجامع</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الأيقونات الأربع الرئيسية التفاعلية -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 text-right">
+                    <!-- الأيقونة 1: مسارات الحفظ والمراجعة -->
+                    <button id="hubBtn_memorization" type="button" onclick="toggleHomeHub('memorization')" aria-expanded="false" aria-controls="hubPanel_memorization" class="touch-card group relative p-5 sm:p-6 rounded-3xl border-2 border-teal-200/90 bg-gradient-to-b from-white via-teal-50/30 to-emerald-50/40 hover:border-teal-600 hover:shadow-xl active:scale-[0.99] transition-all flex flex-col justify-between text-right">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white flex items-center justify-center text-3xl shadow-md group-hover:scale-105 transition-transform">🕌</span>
+                                <span class="text-xs font-extrabold bg-teal-100 text-teal-900 px-3 py-1 rounded-full">3 مسارات</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900 mb-1.5 group-hover:text-teal-800 transition">مسارات الحفظ والمراجعة</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">اختبارات السور والأجزاء المفردة والأجزاء التراكمية.</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-teal-200/60 flex items-center justify-between text-xs font-extrabold text-teal-800">
+                            <span>افتح القائمة المنسدلة</span>
+                            <span id="hubChevron_memorization" class="text-base transition-transform duration-200">⌄</span>
+                        </div>
+                    </button>
+
+                    <!-- الأيقونة 2: علوم القرآن والتدبر -->
+                    <button id="hubBtn_sciences" type="button" onclick="toggleHomeHub('sciences')" aria-expanded="false" aria-controls="hubPanel_sciences" class="touch-card group relative p-5 sm:p-6 rounded-3xl border-2 border-purple-200/90 bg-gradient-to-b from-white via-purple-50/30 to-indigo-50/30 hover:border-purple-600 hover:shadow-xl active:scale-[0.99] transition-all flex flex-col justify-between text-right">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-700 to-indigo-700 text-white flex items-center justify-center text-3xl shadow-md group-hover:scale-105 transition-transform">📜</span>
+                                <span class="text-xs font-extrabold bg-purple-100 text-purple-900 px-3 py-1 rounded-full">6 مسارات</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900 mb-1.5 group-hover:text-purple-800 transition">علوم القرآن والتدبر</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">المعاني، الأمثال، القصص، أسباب النزول، التجويد، والمتشابهات.</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-purple-200/60 flex items-center justify-between text-xs font-extrabold text-purple-800">
+                            <span>افتح القائمة المنسدلة</span>
+                            <span id="hubChevron_sciences" class="text-base transition-transform duration-200">⌄</span>
+                        </div>
+                    </button>
+
+                    <!-- الأيقونة 3: الهدايات القرآنية (مطوّرة من كتاب معالم التدبر) -->
+                    <button id="hubBtn_hidayat" type="button" onclick="toggleHomeHub('hidayat')" aria-expanded="false" aria-controls="hubPanel_hidayat" class="touch-card group relative p-5 sm:p-6 rounded-3xl border-2 border-emerald-400 bg-gradient-to-b from-white via-emerald-50/50 to-amber-50/40 hover:border-emerald-700 hover:shadow-xl active:scale-[0.99] transition-all flex flex-col justify-between text-right">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-800 text-amber-300 flex items-center justify-center text-3xl shadow-md group-hover:scale-105 transition-transform">🌟</span>
+                                <span class="text-xs font-extrabold bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full">معالم التدبر • 30 جزءاً</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900 mb-1.5 group-hover:text-emerald-800 transition">الهدايات القرآنية</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">من كتاب «معالم التدبر: هدايات القرآن الكريم» (غريب المفردات + الهدايات + التطبيق + الاختبارات).</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-emerald-200/70 flex items-center justify-between text-xs font-extrabold text-emerald-800">
+                            <span>افتح موسوعة معالم التدبر</span>
+                            <span id="hubChevron_hidayat" class="text-base transition-transform duration-200">⌄</span>
+                        </div>
+                    </button>
+
+                    <!-- الأيقونة 4: الاختبار الشامل -->
+                    <button id="hubBtn_grand" type="button" onclick="toggleHomeHub('grand')" aria-expanded="false" aria-controls="hubPanel_grand" class="touch-card group relative p-5 sm:p-6 rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white hover:shadow-2xl active:scale-[0.99] transition-all flex flex-col justify-between text-right">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="w-14 h-14 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center text-3xl shadow-md group-hover:scale-105 transition-transform">👑</span>
+                                <span class="text-xs font-extrabold bg-amber-400 text-emerald-950 px-3 py-1 rounded-full">600 سؤال</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white mb-1.5 group-hover:text-amber-300 transition">الاختبار الشامل</h3>
+                            <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">الاختبار الجامع لكل القرآن الكريم وعلومه مع شهادتين وتفصيل النسب.</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs font-extrabold text-amber-300">
+                            <span>افتح القائمة المنسدلة</span>
+                            <span id="hubChevron_grand" class="text-base transition-transform duration-200">⌄</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- القائمة المنسدلة التفاعلية 1: مسارات الحفظ والمراجعة -->
+                <div id="hubPanel_memorization" class="hidden hub-panel-open bg-white rounded-3xl shadow-lg border-2 border-teal-200 p-4 sm:p-7 text-right">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center text-2xl shrink-0">🕌</span>
+                            <div>
+                                <h4 class="text-lg sm:text-xl font-extrabold text-slate-800">قائمة مسارات الحفظ والمراجعة</h4>
+                                <p class="text-xs sm:text-sm text-slate-500">اختر المسار المناسب لمتابعة الحفظ والمراجعة</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleHomeHub('memorization')" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                        <div class="touch-card group relative p-5 rounded-2xl border-2 border-slate-200/80 bg-gradient-to-b from-white to-teal-50/30 hover:border-teal-600 active:border-teal-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="openSurahSelector()">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center text-3xl shadow-xs">📖</span>
+                                    <span class="text-xs font-extrabold bg-teal-100 text-teal-800 px-3 py-1.5 rounded-full">114 سورة</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">اختبار السور</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">أسئلة حصرية من نفس السورة فقط تتناسب مع عدد آياتها (إكمال الآيات، خواتيمها، وهويتها).</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                                <button type="button" onclick="openSurahSelector()" class="touch-target px-3 py-2 rounded-xl bg-teal-600/10 text-teal-800 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-teal-600 active:text-white transition">
+                                    <span>تصفح السور</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('surah_all')" class="touch-target text-xs font-bold bg-white hover:bg-teal-600 hover:text-white text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-2xs">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="touch-card group relative p-5 rounded-2xl border-2 border-slate-200/80 bg-gradient-to-b from-white to-emerald-50/30 hover:border-emerald-600 active:border-emerald-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="openJuzSelector()">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl shadow-xs">📚</span>
+                                    <span class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full">30 جزءاً • 30 سؤالاً</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">اختبار الأجزاء المفردة</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">اختبر حفظك في آيات وسور كل جزء على حدة (30 سؤالاً حصرياً من آيات الجزء دون أي أسئلة خارجية).</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                                <button type="button" onclick="openJuzSelector()" class="touch-target px-3 py-2 rounded-xl bg-emerald-600/10 text-emerald-800 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-emerald-600 active:text-white transition">
+                                    <span>تصفح الأجزاء</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('juz_all')" class="touch-target text-xs font-bold bg-white hover:bg-emerald-600 hover:text-white text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-2xs">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="touch-card group relative p-5 rounded-2xl border-2 border-cyan-400/70 bg-gradient-to-b from-cyan-50/50 to-white hover:border-cyan-600 active:border-cyan-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="openCumulativeSelector()">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-cyan-100 text-cyan-800 flex items-center justify-center text-3xl shadow-xs">📈</span>
+                                    <span class="text-xs font-extrabold bg-cyan-600 text-white px-3 py-1.5 rounded-full shadow-2xs">40 إلى 200 سؤال</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">الاختبار التراكمي للأجزاء</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">مسار الحفاظ المتدرج في آيات القرآن فقط: من جزأين (40 سؤالاً) صعوداً جزءاً بعد جزء حتى 30 جزءاً (200 سؤال).</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-cyan-200/70 flex items-center justify-between gap-2">
+                                <button type="button" onclick="openCumulativeSelector()" class="touch-target px-3 py-2 rounded-xl bg-cyan-600/10 text-cyan-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-cyan-700 active:text-white transition">
+                                    <span>اختر المستوى</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadCumulativePDF(1)" class="touch-target text-xs font-bold bg-white hover:bg-cyan-700 hover:text-white text-cyan-800 border border-cyan-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-2xs">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- القائمة المنسدلة التفاعلية 2: علوم القرآن والتدبر -->
+                <div id="hubPanel_sciences" class="hidden hub-panel-open bg-white rounded-3xl shadow-lg border-2 border-purple-200 p-4 sm:p-7 text-right">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl shrink-0">📜</span>
+                            <div>
+                                <h4 class="text-lg sm:text-xl font-extrabold text-slate-800">علوم القرآن الكريم والتدبر (6 مسارات)</h4>
+                                <p class="text-xs sm:text-sm text-slate-500">المعاني، الأمثال، القصص، أسباب النزول، التجويد، والمتشابهات</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleHomeHub('sciences')" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                        <div class="touch-card p-5 rounded-2xl border-2 border-purple-200/80 bg-gradient-to-b from-purple-50/40 to-white hover:border-purple-600 active:border-purple-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="openAsbabSelector()">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-purple-100 text-purple-800 flex items-center justify-center text-3xl shadow-xs">📜</span>
+                                    <span class="text-xs font-extrabold bg-purple-600 text-white px-3 py-1.5 rounded-full">5 مستويات + الشامل</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">أسباب النزول (الواحدي)</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">مقسم لـ 5 مستويات (كل مستوى يشمل 6 أجزاء لتغطية المصحف كاملاً) يليه الاختبار الشامل لأسباب النزول.</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-purple-200/60 flex items-center justify-between gap-2">
+                                <button type="button" onclick="openAsbabSelector()" class="touch-target px-3 py-2 rounded-xl bg-purple-600/10 text-purple-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-purple-700 active:text-white transition">
+                                    <span>دخول المستويات</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('asbab_all')" class="touch-target text-xs font-bold bg-white hover:bg-purple-700 hover:text-white text-purple-800 border border-purple-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="touch-card p-5 rounded-2xl border-2 border-sky-200/80 bg-gradient-to-b from-sky-50/40 to-white hover:border-sky-600 active:border-sky-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="openTajweedSelector()">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-sky-100 text-sky-800 flex items-center justify-center text-3xl shadow-xs">🎙️</span>
+                                    <span class="text-xs font-extrabold bg-sky-600 text-white px-3 py-1.5 rounded-full">15 لكل مسار • 50 النهائي</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">أحكام التجويد</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">مبتدئ، متوسط، ومتقدم (15 سؤالاً لكل مسار) بالإضافة للاختبار النهائي الشامل للتجويد (50 سؤالاً).</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-sky-200/60 flex items-center justify-between gap-2">
+                                <button type="button" onclick="openTajweedSelector()" class="touch-target px-3 py-2 rounded-xl bg-sky-600/10 text-sky-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-sky-700 active:text-white transition">
+                                    <span>مسارات التجويد</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('tajweed_all')" class="touch-target text-xs font-bold bg-white hover:bg-sky-700 hover:text-white text-sky-800 border border-sky-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="touch-card p-5 rounded-2xl border-2 border-violet-200/80 bg-gradient-to-b from-violet-50/40 to-white hover:border-violet-600 active:border-violet-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="openMutashabihatSelector()">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-violet-100 text-violet-800 flex items-center justify-center text-3xl shadow-xs">🔁</span>
+                                    <span class="text-xs font-extrabold bg-violet-600 text-white px-3 py-1.5 rounded-full">30 جزءاً + الشامل</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">متشابهات القرآن (إعانة الحفاظ)</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">30 اختباراً مستقلاً لكل جزء بالإضافة للاختبار الشامل لضبط الكلمات المختلفة وخواتيم الآيات.</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-violet-200/60 flex items-center justify-between gap-2">
+                                <button type="button" onclick="openMutashabihatSelector()" class="touch-target px-3 py-2 rounded-xl bg-violet-600/10 text-violet-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-violet-700 active:text-white transition">
+                                    <span>تصفح المتشابهات</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('mutashabihat_all')" class="touch-target text-xs font-bold bg-white hover:bg-violet-700 hover:text-white text-violet-800 border border-violet-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="touch-card p-5 rounded-2xl border-2 border-rose-200/80 bg-gradient-to-b from-rose-50/40 to-white hover:border-rose-600 active:border-rose-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="openMeaningsSelector()">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-3xl shadow-xs">🔤</span>
+                                    <span class="text-xs font-extrabold bg-rose-100 text-rose-800 px-3 py-1.5 rounded-full">30 جزءاً مستقلاً</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">معاني كلمات القرآن الكريم</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">30 قسماً مستقلاً من الجزء الأول إلى الجزء الثلاثين لفهم غريب القرآن ومفرداته بدقة.</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-rose-200/60 flex items-center justify-between gap-2">
+                                <button type="button" onclick="openMeaningsSelector()" class="touch-target px-3 py-2 rounded-xl bg-rose-600/10 text-rose-800 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-rose-600 active:text-white transition">
+                                    <span>تصفح الأجزاء</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('meanings')" class="touch-target text-xs font-bold bg-white hover:bg-rose-600 hover:text-white text-rose-800 border border-rose-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="touch-card p-5 rounded-2xl border-2 border-indigo-200/80 bg-gradient-to-b from-indigo-50/40 to-white hover:border-indigo-600 active:border-indigo-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="startSpecialQuiz('parables')">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-3xl shadow-xs">⚖️</span>
+                                    <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-3 py-1.5 rounded-full">30 سؤالاً</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">الأمثال في القرآن الكريم</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">30 سؤالاً مستمدة من كتاب «الأمثال في القرآن الكريم» للإمام ابن قيم الجوزية.</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-indigo-200/60 flex items-center justify-between gap-2">
+                                <button type="button" onclick="startSpecialQuiz('parables')" class="touch-target px-3 py-2 rounded-xl bg-indigo-600/10 text-indigo-800 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-indigo-600 active:text-white transition">
+                                    <span>ابدأ الاختبار</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('parables')" class="touch-target text-xs font-bold bg-white hover:bg-indigo-600 hover:text-white text-indigo-800 border border-indigo-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="touch-card p-5 rounded-2xl border-2 border-amber-200/80 bg-gradient-to-b from-amber-50/40 to-white hover:border-amber-600 active:border-amber-600 hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div class="cursor-pointer" onclick="startSpecialQuiz('stories')">
+                                <div class="flex items-center justify-between mb-3.5">
+                                    <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-3xl shadow-xs">🕌</span>
+                                    <span class="text-xs font-extrabold bg-amber-100 text-amber-800 px-3 py-1.5 rounded-full">30 سؤالاً</span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">القصص في القرآن</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">30 سؤالاً في قصص الأنبياء والأمم السابقة وأصحاب الكهف وذي القرنين ومواضعها في السور.</p>
+                            </div>
+                            <div class="mt-4 pt-3.5 border-t border-amber-200/60 flex items-center justify-between gap-2">
+                                <button type="button" onclick="startSpecialQuiz('stories')" class="touch-target px-3 py-2 rounded-xl bg-amber-600/10 text-amber-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-amber-600 active:text-white transition">
+                                    <span>ابدأ الاختبار</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="downloadSectionPDF('stories')" class="touch-target text-xs font-bold bg-white hover:bg-amber-600 hover:text-white text-amber-800 border border-amber-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                    <span>📥</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- القائمة المنسدلة التفاعلية 3: الهدايات القرآنية (مطوّرة من كتاب معالم التدبر) -->
+                <div id="hubPanel_hidayat" class="hidden hub-panel-open bg-white rounded-3xl shadow-lg border-2 border-emerald-400 p-4 sm:p-7 text-right">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl shrink-0">🌟</span>
+                            <div>
+                                <h4 class="text-lg sm:text-xl font-extrabold text-slate-800">الهدايات القرآنية (معالم التدبر)</h4>
+                                <p class="text-xs sm:text-sm text-emerald-800 font-bold">المصدر: كتاب «معالم التدبر: هدايات القرآن الكريم — صياغة معاصرة لأكثر من عشرة آلاف هداية»</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleHomeHub('hidayat')" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center transition">✕</button>
+                    </div>
+
+                    <div class="p-5 rounded-2xl border-2 border-emerald-300/80 bg-gradient-to-b from-emerald-50/70 to-white flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <span class="text-xs font-extrabold bg-emerald-800 text-amber-300 px-3.5 py-1.5 rounded-full">مشروع مصحف التدبر • 30 جزءاً</span>
+                                <span class="text-xs font-bold text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full">الآية • غريب المفردات • الهدايات التدبرية • التطبيق</span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed mb-4">
+                                مستخلصة من كتاب <strong>«معالم التدبر: هدايات القرآن الكريم»</strong> (إشراف أ.د. عمر المقبل ود. محمد الربيعة): اختر الآية في أي جزء من الأجزاء الثلاثين لتستعرض <strong>بيان غريب ألفاظها</strong>، و<strong>الهدايات التدبرية المتعددة المستنبطة منها</strong>، و<strong>التطبيق العملي</strong>، مع <strong>اختبار هدايات كل جزء</strong> و<strong>الاختبار الشامل لهدايات القرآن</strong>.
+                            </p>
+                            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+                                <button type="button" onclick="openHidayatSelector(1)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition">الجزء 1 (الفاتحة - البقرة)</button>
+                                <button type="button" onclick="openHidayatSelector(2)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition">الجزء 2</button>
+                                <button type="button" onclick="openHidayatSelector(3)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition">الجزء 3</button>
+                                <button type="button" onclick="openHidayatSelector(15)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition">الجزء 15</button>
+                                <button type="button" onclick="openHidayatSelector(29)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition">الجزء 29</button>
+                                <button type="button" onclick="openHidayatSelector(30)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition">الجزء 30</button>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3.5 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openHidayatSelector()" class="touch-target px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-emerald-800 active:scale-95 transition shadow-2xs">
+                                    <span>تصفح موسوعة الهدايات</span>
+                                    <span>←</span>
+                                </button>
+                                <button type="button" onclick="startAllHidayatQuiz()" class="touch-target px-4 py-2.5 rounded-xl bg-amber-500 text-emerald-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-amber-400 active:scale-95 transition shadow-2xs">
+                                    <span>🎯 اختبار الهدايات الشامل</span>
+                                </button>
+                            </div>
+                            <button type="button" onclick="downloadSectionPDF('hidayat_all')" class="touch-target text-xs font-bold bg-white hover:bg-emerald-700 hover:text-white text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                                <span>📥</span>
+                                <span>PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- القائمة المنسدلة التفاعلية 4: الاختبار الشامل (600 سؤال) -->
+                <div id="hubPanel_grand" class="hidden hub-panel-open p-5 sm:p-8 rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white transition-all flex flex-col justify-between shadow-xl text-right overflow-hidden">
+                    <div class="flex items-center justify-between border-b border-white/15 pb-3.5 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-12 h-12 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center text-2xl font-bold shrink-0 shadow-lg">👑</span>
+                            <div>
+                                <h4 class="text-lg sm:text-2xl font-extrabold text-white leading-snug">الاختبار الجامع الشامل لكل القرآن الكريم</h4>
+                                <p class="text-xs sm:text-sm text-amber-300 font-bold mt-0.5">يشمل 600 سؤال موثق تغطي جميع سور القرآن الـ 114 وعلومه السبعة</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleHomeHub('grand')" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center transition">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mt-2 text-center">
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3">
+                            <div class="font-extrabold text-amber-300 text-sm sm:text-base">345 سؤالاً</div>
+                            <div class="text-emerald-100 text-xs mt-0.5">الآيات والسور (114)</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3">
+                            <div class="font-extrabold text-amber-300 text-sm sm:text-base">30 سؤالاً</div>
+                            <div class="text-emerald-100 text-xs mt-0.5">أسباب النزول</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3">
+                            <div class="font-extrabold text-amber-300 text-sm sm:text-base">30 سؤالاً</div>
+                            <div class="text-emerald-100 text-xs mt-0.5">قصص القرآن</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3">
+                            <div class="font-extrabold text-amber-300 text-sm sm:text-base">60 سؤالاً</div>
+                            <div class="text-emerald-100 text-xs mt-0.5">أحكام التجويد</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3">
+                            <div class="font-extrabold text-amber-300 text-sm sm:text-base">50 سؤالاً</div>
+                            <div class="text-emerald-100 text-xs mt-0.5">معاني الكلمات</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3">
+                            <div class="font-extrabold text-amber-300 text-sm sm:text-base">30 سؤالاً</div>
+                            <div class="text-emerald-100 text-xs mt-0.5">الأمثال القرآنية</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-3 col-span-2 sm:col-span-1">
+                            <div class="font-extrabold text-amber-300 text-sm sm:text-base">55 سؤالاً</div>
+                            <div class="text-emerald-100 text-xs mt-0.5">المتشابهات</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-white/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                        <button type="button" onclick="startSpecialQuiz('grand_all')" class="touch-target px-5 py-3.5 bg-white text-emerald-950 hover:bg-amber-100 active:scale-[0.99] font-extrabold rounded-2xl text-sm shadow transition flex items-center justify-center gap-2">
+                            <span>ابدأ الاختبار الجامع الشامل (600 سؤال)</span>
+                            <span>←</span>
+                        </button>
+                        <button type="button" onclick="downloadSectionPDF('grand_all')" class="touch-target text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-emerald-950 px-4 py-3.5 rounded-2xl transition flex items-center justify-center gap-1.5 shadow">
+                            <span>📥</span>
+                            <span>تحميل الاختبار الشامل PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- رسالة تحفيزية من المصمم -->
+                <div class="bg-white border-2 border-emerald-200/80 p-5 sm:p-6 rounded-3xl shadow-sm text-right relative overflow-hidden">
+                    <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full text-xs font-extrabold">
+                                <span>✨</span>
+                                <span>رسالة تحفيزية من المصمم</span>
+                            </div>
+                            <p class="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
+                                «يا حامل القرآن، هنيئاً لك هذا الشرف العظيم؛ فكل آية تتدبرها وتختبر حفظك فيها هي نورٌ لقلبك ورفعةٌ لدرجاتك في الدنيا والآخرة. استعن بالله وابدأ رحلتك المباركة!»
+                            </p>
+                        </div>
+                        <div class="bg-gradient-to-l from-emerald-900 to-teal-900 text-white p-4 rounded-2xl shadow-sm shrink-0 text-xs sm:text-sm space-y-1 w-full sm:w-auto">
+                            <div class="text-amber-300 font-bold text-xs">تصميم وإعداد:</div>
+                            <div class="font-extrabold text-base text-white">الشيخ: سارية عبدالله المكي</div>
+                            <div class="text-emerald-200 text-xs">صُمم بكل حب عبر منصة Gemini Web</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.ب شاشة اختيار الجزء المفرد -->
+            <section id="juzScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">اختبار الأجزاء المفردة (1 - 30)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">اختر أي جزء لاختباره منفرداً أو تحميل نموذج الأسئلة PDF</p>
+                    </div>
+                    <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl text-sm shrink-0 transition">رجوع</button>
+                </div>
+                <div id="juzGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+            </section>
+
+            <!-- 1.ج شاشة الاختبار التراكمي للأجزاء -->
+            <section id="cumulativeScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">الاختبارات التراكمية (29 مرحلة)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">تدرّج في المراجعة كلما حفظت جزءاً جديداً لضمان جودة الحفظ</p>
+                    </div>
+                    <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl text-sm shrink-0 transition">رجوع</button>
+                </div>
+                <div id="cumulativeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+            </section>
+
+            <!-- 1.د شاشة أسباب النزول -->
+            <section id="asbabScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">أسباب النزول (الإمام الواحدي)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">أصح الروايات الموافقة للصحيحين والسنن، مقسمة لـ 5 مستويات ثم الشامل</p>
+                    </div>
+                    <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl text-sm shrink-0 transition">رجوع</button>
+                </div>
+                <div id="asbabGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </section>
+
+            <!-- 1.هـ شاشة التجويد -->
+            <section id="tajweedScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">مسارات اختبارات التجويد</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">مبتدئ، متوسط، متقدم، والاختبار النهائي الشامل (50 سؤالاً)</p>
+                    </div>
+                    <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl text-sm shrink-0 transition">رجوع</button>
+                </div>
+                <div id="tajweedGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- 1.و شاشة اختيار السورة -->
+            <section id="surahScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">اختر السورة المطلوبة (114 سورة)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">عدد الأسئلة يتناسب مع آيات السورة، مع تحميل PDF مباشر</p>
+                    </div>
+                    <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl text-sm shrink-0 transition">رجوع</button>
+                </div>
+
+                <div class="mb-5 relative">
+                    <input type="search" id="surahSearchInput" oninput="filterSurahs()" placeholder="ابحث باسم السورة أو رقمها (مثال: البقرة، الكهف، 36)..." class="w-full h-12 px-4 pr-11 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none text-base font-medium bg-slate-50 focus:bg-white transition">
+                    <span class="absolute right-4 top-3.5 text-slate-400 text-lg">🔍</span>
+                </div>
+
+                <div id="surahGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+            </section>
+
+            <!-- 1.ز شاشة اختيار جزء معاني كلمات القرآن -->
+            <section id="meaningsScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">معاني كلمات القرآن (30 جزءاً)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">اختر أي جزء لاختبار معاني كلماته المفردة أو تحميل PDF</p>
+                    </div>
+                    <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl text-sm shrink-0 transition">رجوع</button>
+                </div>
+                <div id="meaningsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+            </section>
+
+            <!-- 1.ح شاشة اختيار متشابهات القرآن الكريم -->
+            <section id="mutashabihatScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">متشابهات القرآن الكريم</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">مبني على كتاب «إعانة الحفاظ على ضبط الآيات المتشابهة في الألفاظ»</p>
+                    </div>
+                    <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold rounded-2xl text-sm shrink-0 transition">رجوع</button>
+                </div>
+
+                <div class="mb-6 p-5 rounded-2xl border-2 border-violet-600 bg-gradient-to-l from-violet-900 via-indigo-900 to-purple-900 text-white shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="inline-flex items-center gap-1.5 bg-amber-400 text-violet-950 px-3 py-1 rounded-full text-xs font-extrabold">
+                            <span>👑</span>
+                            <span>يشمل الأجزاء الـ 30 كاملة دون استثناء</span>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-extrabold">الاختبار الشامل لجميع متشابهات القرآن</h3>
+                        <p class="text-xs sm:text-sm text-violet-100 leading-relaxed">
+                            يجمع المتشابهات الموثقة من الجزء الأول إلى الثلاثين لضبط الكلمات المختلفة وخواتيم الآيات.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+                        <button type="button" onclick="startMutashabihatAllQuiz()" class="touch-target flex-1 sm:flex-initial px-4 py-3 bg-amber-400 hover:bg-amber-300 active:scale-95 text-violet-950 font-extrabold rounded-2xl text-sm shadow transition">
+                            ابدأ الشامل ←
+                        </button>
+                        <button type="button" onclick="downloadSectionPDF('mutashabihat_all')" class="touch-target px-3.5 py-3 bg-white/15 hover:bg-white/25 text-white font-bold rounded-2xl text-xs sm:text-sm border border-white/20 transition flex items-center gap-1">
+                            <span>📥</span>
+                            <span>PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <h3 class="font-extrabold text-slate-700 text-sm sm:text-base mb-3">أو اختر اختبار المتشابهات لجزء محدد (30 اختباراً مستقلاً):</h3>
+                <div id="mutashabihatGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+            </section>
+
+            <!-- 1.ط شاشة موسوعة الهدايات القرآنية (مطورة من كتاب معالم التدبر: هدايات القرآن الكريم) -->
+            <section id="hidayatScreen" class="hidden bg-white rounded-3xl shadow-lg border border-slate-100 p-4 sm:p-8 transition-all">
+                <!-- ترويسة الكتاب والمنهجية -->
+                <div class="bg-gradient-to-l from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-2xl p-4 sm:p-6 mb-5 border border-emerald-700/60">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <div class="inline-flex items-center gap-1.5 bg-amber-400 text-emerald-950 px-3 py-1 rounded-full text-xs font-extrabold">
+                                <span>📖</span>
+                                <span>مشروع مصحف التدبر • شركة معالم التدبر للتعليم</span>
+                            </div>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-white">موسوعة الهدايات القرآنية — معالم التدبر</h2>
+                            <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+                                مستخلصة من كتاب <strong>«معالم التدبر: هدايات القرآن الكريم — صياغة معاصرة لأكثر من عشرة آلاف هداية»</strong> (إشراف أ.د. عمر المقبل ود. محمد الربيعة)، وفق منهج الكتاب في عرض <span class="text-emerald-300 font-bold">الآية الكريمة</span>، و<span class="text-sky-300 font-bold">بيان غريب ألفاظها</span>، و<span class="text-amber-300 font-bold">الهدايات التدبرية المتعددة</span>، و<span class="text-white font-bold">التطبيق العملي</span>.
+                            </p>
+                        </div>
+                        <button type="button" onclick="goHome()" class="touch-target px-4 py-2.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold rounded-2xl text-sm shrink-0 transition self-start sm:self-center">رجوع</button>
+                    </div>
+                </div>
+
+                <!-- محرك البحث في جميع الهدايات وبيان الغريب -->
+                <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 mb-5 space-y-3">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="relative md:col-span-2">
+                            <input type="search" id="hidayatSearchInput" oninput="filterHidayat()" placeholder="ابحث في معالم التدبر بالسورة أو الآية أو الغريب أو الهداية (مثال: الصراط، غشاوة، التقوى، الكهف)..." class="w-full h-12 px-4 pr-11 rounded-2xl border-2 border-emerald-200 focus:border-emerald-600 focus:outline-none text-sm sm:text-base font-medium bg-white transition">
+                            <span class="absolute right-4 top-3.5 text-slate-400 text-lg">🔍</span>
+                        </div>
+                        <select id="hidayatTopicFilter" onchange="filterHidayat()" class="h-12 px-4 rounded-2xl border-2 border-emerald-200 focus:border-emerald-600 focus:outline-none text-sm font-bold bg-white text-slate-800">
+                            <option value="all">جميع المجالات التدبرية (إيمانية، تربوية، سلوكية)</option>
+                            <option value="إيمانية">🌟 هدايات إيمانية وعقدية</option>
+                            <option value="تربوية">🌱 هدايات تربوية وتزكوية</option>
+                            <option value="سلوكية">🤝 هدايات سلوكية واجتماعية</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+                        <span id="hidayatActiveContextLabel" class="font-extrabold">عرض هدايات: الجزء الأول (آلم)</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="showAllHidayatResults()" class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 font-bold hover:bg-emerald-100 transition">عرض كل الأجزاء</button>
+                            <button id="hidayatJuzQuizBtn" type="button" onclick="startCurrentHidayatJuzQuiz()" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow-2xs transition">اختبار هدايات هذا الجزء</button>
+                            <button type="button" onclick="startAllHidayatQuiz()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-emerald-950 font-extrabold shadow-2xs transition">الاختبار الشامل للهدايات</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- شريط اختيار الجزء من 1 إلى 30 -->
+                <div class="mb-5">
+                    <div class="text-xs font-extrabold text-slate-500 mb-2">اختر الجزء (1 – 30) لاستعراض آياته، غريب مفرداته، وهداياته التدبرية من «معالم التدبر»:</div>
+                    <div id="hidayatJuzPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2"></div>
+                </div>
+
+                <!-- حاوية عرض بطاقات الهدايات وفق منهج معالم التدبر -->
+                <div id="hidayatCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>
+            </section>
+
+            <!-- 2. شاشة الاختبار النشط -->
+            <section id="quizScreen" class="hidden max-w-2xl mx-auto bg-white rounded-3xl shadow-xl border border-slate-100 p-4 sm:p-8 transition-all duration-300">
+                <div class="flex items-center justify-between mb-3.5 pb-3 border-b border-slate-100 gap-2">
+                    <span id="quizModeTitle" class="font-extrabold text-emerald-900 text-sm sm:text-base leading-snug">اختبار عام</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="downloadCurrentQuizPDF()" class="touch-target text-xs font-bold bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 px-3 py-2 rounded-xl border border-emerald-200 transition flex items-center gap-1">
+                            <span>📥</span>
+                            <span>PDF</span>
+                        </button>
+                        <button type="button" onclick="stopTimer(); goHome();" class="touch-target text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 px-3 py-2 rounded-xl transition">إنهاء ✕</button>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-3 mb-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-1.5 text-amber-950 font-bold text-xs sm:text-sm">
+                        <span>⏱️</span>
+                        <span>توقيت السؤال (انتقال تلقائي):</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 w-full sm:w-auto" id="timerSelector">
+                        <button type="button" data-time="10" class="time-btn min-h-[42px] px-3 py-1.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-slate-700 font-bold text-xs sm:text-sm transition">10 ث</button>
+                        <button type="button" data-time="20" class="time-btn min-h-[42px] px-3 py-1.5 rounded-xl border-2 border-amber-500 bg-amber-100 text-amber-950 font-bold text-xs sm:text-sm transition">20 ث</button>
+                        <button type="button" data-time="30" class="time-btn min-h-[42px] px-3 py-1.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 text-slate-700 font-bold text-xs sm:text-sm transition">30 ث</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 items-center text-center text-xs sm:text-sm font-bold text-slate-600 mb-3 gap-2">
+                    <span id="questionCounter" class="bg-slate-100 px-2.5 py-2 rounded-xl text-slate-800 truncate">1 من 10</span>
+                    <span id="timerBadge" class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-2 rounded-xl flex items-center justify-center gap-1 transition-all">
+                        <span>⏳</span>
+                        <span id="timerText">20 ث</span>
+                    </span>
+                    <span id="scoreBadge" class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-2 rounded-xl truncate">النقاط: 0</span>
+                </div>
+
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-5">
+                    <div id="progressBar" class="bg-gradient-to-l from-emerald-500 to-teal-600 h-full rounded-full transition-all duration-500" style="width: 10%"></div>
+                </div>
+
+                <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 sm:p-6 mb-5 text-center">
+                    <span id="questionCategoryTag" class="inline-block text-xs font-extrabold text-emerald-800 bg-emerald-100 px-3.5 py-1 rounded-full mb-3">أكمل الآية</span>
+                    <h3 id="questionText" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-relaxed">
+                        نص السؤال يظهر هنا...
+                    </h3>
+                    <div id="verseBox" class="hidden mt-4 pt-4 border-t border-emerald-200/70">
+                        <p id="verseText" class="font-quran text-2xl sm:text-3xl text-emerald-950 leading-[2.1]">
+                            ﴿ قُلْ هُوَ اللَّهُ أَحَدٌ ﴾
+                        </p>
+                    </div>
+                </div>
+
+                <div id="optionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-3.5 mb-5"></div>
+
+                <div id="feedbackBox" class="hidden rounded-2xl p-4 mb-2 border transition-all">
+                    <div class="flex items-start gap-3">
+                        <span id="feedbackIcon" class="text-2xl mt-0.5 shrink-0">💡</span>
+                        <div class="flex-grow">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <h4 id="feedbackTitle" class="font-extrabold text-sm sm:text-base">عنوان النتيجة</h4>
+                                <span class="text-xs font-bold bg-white/80 px-2.5 py-0.5 rounded-lg">انتقال تلقائي...</span>
+                            </div>
+                            <p id="feedbackExplanation" class="text-sm leading-relaxed opacity-95">شرح المعلومة القرآنية لتعزيز الفائدة.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. شاشة النتيجة النهائية وشهادة الشكر والتقدير -->
+            <section id="resultScreen" class="hidden max-w-2xl mx-auto bg-white rounded-3xl shadow-xl border border-slate-100 p-4 sm:p-10 text-center">
+                <div id="resultBadgeIcon" class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-md bg-amber-50 border-4 border-amber-200">
+                    🏆
+                </div>
+
+                <h2 id="resultTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2 leading-snug">ما شاء الله! أداء رائع</h2>
+                <p id="resultSubtitle" class="text-slate-600 mb-5 text-sm sm:text-base">لقد أتممت الاختبار بنجاح، وهذه حصيلة إجاباتك:</p>
+
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-100 mb-6">
+                    <div class="p-1.5 sm:p-2">
+                        <div class="text-xs text-slate-500 font-bold mb-1">النتيجة</div>
+                        <div id="finalScoreText" class="text-lg sm:text-2xl font-extrabold text-emerald-700">8 / 10</div>
+                    </div>
+                    <div class="p-1.5 sm:p-2 border-x border-slate-200">
+                        <div class="text-xs text-slate-500 font-bold mb-1">النسبة</div>
+                        <div id="finalPercentText" class="text-lg sm:text-2xl font-extrabold text-amber-600">80%</div>
+                    </div>
+                    <div class="p-1.5 sm:p-2">
+                        <div class="text-xs text-slate-500 font-bold mb-1">التقييم</div>
+                        <div id="finalRankText" class="text-sm sm:text-xl font-extrabold text-teal-700">ممتاز</div>
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-6 text-right">
+                    <div class="flex items-center gap-2 text-emerald-900 font-extrabold text-sm sm:text-base mb-1.5">
+                        <span>🌟</span>
+                        <span>كلمة شكر وتهنئة من المصمم:</span>
+                    </div>
+                    <p class="text-sm text-emerald-800 leading-relaxed">
+                        مباركٌ لك اجتياز هذا الاختبار القرآني! نشكرك على حرصك واجتهادك في مدارسة كتاب الله تعالى، ونسأل الله أن يجعله شفيعاً لك يوم القيامة. يمكنك الآن معاينة شهادتك أدناه وتعديل اسمك وتحميلها أو طباعتها مباشرة.
+                    </p>
+                </div>
+
+                <div class="bg-amber-50/70 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 mb-6 text-right">
+                    <h3 class="font-extrabold text-amber-950 text-base mb-3 flex items-center gap-2">
+                        <span>🎓</span>
+                        <span>شهادة الشكر والتقدير الفورية:</span>
+                    </h3>
+                    <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
+                        <input type="text" id="studentNameInput" oninput="updateLiveCertificate()" placeholder="اكتب اسمك الثلاثي هنا ليظهر في الشهادة..." class="h-12 flex-grow px-4 rounded-2xl border-2 border-amber-300 focus:border-emerald-600 focus:outline-none text-base font-bold bg-white">
+                        <div class="grid grid-cols-2 sm:flex gap-2">
+                            <button type="button" onclick="downloadCertificatePDF()" class="touch-target px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold rounded-2xl text-xs sm:text-sm shadow transition flex items-center justify-center gap-1.5">
+                                <span>📥</span>
+                                <span>تحميل PDF</span>
+                            </button>
+                            <button type="button" onclick="printCertificateDirect()" class="touch-target px-4 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold rounded-2xl text-xs sm:text-sm shadow transition flex items-center justify-center gap-1.5">
+                                <span>🖨️</span>
+                                <span>طباعة</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="liveCertificateBox" class="border-4 sm:border-8 border-double border-emerald-800 p-4 sm:p-8 rounded-2xl text-center bg-gradient-to-b from-amber-50 to-white shadow-inner">
+                        <div class="font-quran text-2xl sm:text-3xl text-emerald-800 mb-1">﷽</div>
+                        <div class="inline-block bg-amber-600 text-white px-3.5 py-1 rounded-full font-bold text-xs mb-2">منصة مِحراب المعرفة للاختبارات القرآنية</div>
+                        <h4 class="text-xl sm:text-3xl font-extrabold text-emerald-950 my-1">شهادة شكر وتقدير</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 mb-3">تتشرف إدارة المنصة بمنح هذه الشهادة إلى الطالب/ـة:</p>
+                        
+                        <div id="certStudentNameDisplay" class="text-lg sm:text-2xl font-extrabold text-amber-700 border-b-2 border-dashed border-amber-500 inline-block px-6 sm:px-8 py-1 mb-3">
+                            طالب العلم الكريم
+                        </div>
+                        
+                        <p id="certDetailsDisplay" class="text-xs sm:text-sm text-slate-800 leading-relaxed max-w-lg mx-auto mb-5">
+                            وذلك لاجتيازه بنجاح وتفوق الاختبار القرآني...
+                        </p>
+                        
+                        <div class="flex flex-col sm:flex-row justify-between items-center sm:items-end gap-3 pt-3 border-t border-slate-200 text-xs">
+                            <div class="text-center sm:text-right">
+                                <span class="text-slate-500">تاريخ الإصدار: </span>
+                                <span id="certDateDisplay" class="font-bold text-slate-800"></span>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-slate-500">إعداد وتصميم فضيلة الشيخ:</div>
+                                <div class="font-quran text-lg font-bold text-emerald-900">الشيخ: سارية عبدالله المكي</div>
+                                <div class="text-[11px] text-amber-700 font-bold">معتمد من Gemini Web</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="achievementCertificateWrapper" class="hidden mt-6 pt-6 border-t-2 border-dashed border-amber-400">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+                            <h3 class="font-extrabold text-emerald-950 text-sm sm:text-base flex items-center gap-2">
+                                <span>🏅</span>
+                                <span>شهادة الإنجاز التفصيلية (نسب النجاح في أقسام الاختبار الشامل):</span>
+                            </h3>
+                            <button type="button" onclick="downloadAchievementCertificatePDF()" class="touch-target px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-2xl text-xs sm:text-sm shadow transition flex items-center justify-center gap-1.5">
+                                <span>📥</span>
+                                <span>تحميل شهادة الإنجاز PDF</span>
+                            </button>
+                        </div>
+
+                        <div id="liveAchievementCertificateBox" class="border-4 sm:border-8 border-double border-amber-600 p-4 sm:p-8 rounded-2xl text-center bg-gradient-to-b from-emerald-50 via-white to-amber-50/40 shadow-inner">
+                            <div class="font-quran text-2xl sm:text-3xl text-emerald-800 mb-1">﷽</div>
+                            <div class="inline-block bg-emerald-800 text-amber-300 px-3.5 py-1 rounded-full font-bold text-xs mb-2">منصة مِحراب المعرفة • وثيقة الإنجاز القرآني الشامل</div>
+                            <h4 class="text-xl sm:text-3xl font-extrabold text-amber-900 my-1">شهادة إنجاز وتفوق</h4>
+                            <p class="text-xs sm:text-sm text-slate-600 mb-2">تشهد إدارة منصة مِحراب المعرفة بأن الطالب/ـة:</p>
+
+                            <div id="achCertStudentNameDisplay" class="text-lg sm:text-2xl font-extrabold text-emerald-900 border-b-2 border-dashed border-emerald-600 inline-block px-6 sm:px-8 py-1 mb-3">
+                                طالب العلم الكريم
+                            </div>
+
+                            <p id="achCertSummaryDisplay" class="text-xs sm:text-sm text-slate-700 leading-relaxed max-w-xl mx-auto mb-4">
+                                قد أتمّ بنجاح <strong>الاختبار الجامع الشامل لكل القرآن الكريم (600 سؤال)</strong>، وحقق نسب النجاح التفصيلية الآتية في علوم القرآن الكريم:
+                            </p>
+
+                            <div id="achCertBreakdownGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right max-w-xl mx-auto mb-5"></div>
+
+                            <div class="flex flex-col sm:flex-row justify-between items-center sm:items-end gap-3 pt-3 border-t border-slate-200 text-xs">
+                                <div class="text-center sm:text-right">
+                                    <span class="text-slate-500">تاريخ الإصدار: </span>
+                                    <span id="achCertDateDisplay" class="font-bold text-slate-800"></span>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-slate-500">إعداد وتصميم فضيلة الشيخ:</div>
+                                    <div class="font-quran text-lg font-bold text-emerald-900">الشيخ: سارية عبدالله المكي</div>
+                                    <div class="text-[11px] text-amber-700 font-bold">معتمد من Gemini Web</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-right mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-slate-700 text-sm sm:text-base flex items-center gap-2">
+                            <span>📋</span>
+                            <span>مراجعة إجاباتك:</span>
+                        </h3>
+                        <button type="button" onclick="downloadCurrentQuizPDF()" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-50 text-xs sm:text-sm font-bold text-emerald-800 hover:bg-emerald-100 flex items-center gap-1">
+                            <span>📥</span>
+                            <span>تحميل PDF</span>
+                        </button>
+                    </div>
+                    <div id="reviewList" class="max-h-60 overflow-y-auto space-y-2.5 pr-1"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="nextStageBtn" type="button" onclick="goToNextStage()" class="touch-target flex-1 py-3.5 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-bold rounded-2xl shadow-md text-sm sm:text-base transition">
+                        الانتقال للمرحلة التالية ←
+                    </button>
+                    <button type="button" onclick="restartSameSettings()" class="touch-target flex-1 py-3.5 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold rounded-2xl shadow-md text-sm sm:text-base transition">
+                        إعادة هذا الاختبار
+                    </button>
+                    <button type="button" onclick="goHome()" class="touch-target flex-1 py-3.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold rounded-2xl text-sm sm:text-base transition">
+                        العودة للرئيسية
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- شريط تنقل سفلي ثابت للهواتف -->
+    <nav aria-label="التنقل السفلي للهواتف" class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_15px_rgba(0,0,0,0.05)] pb-safe">
+        <div class="grid grid-cols-5 h-16">
+            <button type="button" onclick="goHome()" class="flex flex-col items-center justify-center gap-0.5 text-emerald-900 active:bg-emerald-50 font-bold text-[11px]">
+                <span class="text-lg">🏠</span>
+                <span>الرئيسية</span>
+            </button>
+            <button type="button" onclick="openSurahSelector()" class="flex flex-col items-center justify-center gap-0.5 text-slate-700 active:bg-teal-50 font-bold text-[11px]">
+                <span class="text-lg">📖</span>
+                <span>السور</span>
+            </button>
+            <button type="button" onclick="openHidayatSelector()" class="flex flex-col items-center justify-center gap-0.5 text-emerald-800 active:bg-emerald-50 font-extrabold text-[11px]">
+                <span class="text-lg">🌟</span>
+                <span>الهدايات</span>
+            </button>
+            <button type="button" onclick="startSpecialQuiz('grand_all')" class="flex flex-col items-center justify-center gap-0.5 text-amber-800 active:bg-amber-50 font-extrabold text-[11px]">
+                <span class="text-lg">👑</span>
+                <span>الشامل</span>
+            </button>
+            <button type="button" onclick="openMobileMenu()" class="flex flex-col items-center justify-center gap-0.5 text-slate-700 active:bg-slate-100 font-bold text-[11px]">
+                <span class="text-lg">☰</span>
+                <span>الأقسام</span>
+            </button>
+        </div>
+    </nav>
+
+    <div id="printArea" class="hidden"></div>
+
+    <footer class="bg-slate-900 text-slate-300 text-center py-6 px-4 mt-8 border-t-4 border-amber-500">
+        <div class="max-w-3xl mx-auto space-y-2">
+            <p class="font-quran text-xl text-amber-400">﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</p>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                كلمة شكر وتقدير: جزاكم الله خيراً على استخدامكم منصة <strong>مِحراب المعرفة</strong>، ونسأل الله أن يبارك في أوقاتكم وجهودكم في حفظ وتدبر القرآن الكريم.
+            </p>
+            <p class="text-xs text-slate-400 pt-1">
+                تصميم وتطوير: <span class="text-emerald-400 font-bold">الشيخ: سارية عبدالله المكي</span> • صُمم بواسطة <span class="text-amber-300 font-bold">Gemini Web</span>
+            </p>
+        </div>
+    </footer>
+
+    <!-- المنطق البرمجي (مقسّم حسب الوظيفة) -->
+    <script src="js/01-ui-helpers.js"></script>
+    <script src="js/02-data-surahs-juz.js"></script>
+    <script src="js/03-data-questions-bank.js"></script>
+    <script src="js/04-data-hidayat.js"></script>
+    <script src="js/05-question-generators.js"></script>
+    <script src="js/06-app-state-timer-sound.js"></script>
+    <script src="js/07-section-screens.js"></script>
+    <script src="js/08-quiz-engine.js"></script>
+    <script src="js/09-results-certificates.js"></script>
+    <script src="js/10-quiz-launchers.js"></script>
+    <script src="js/11-pdf-export.js"></script>
+</body>
+</html>
