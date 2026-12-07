@@ -1,7 +1,7 @@
 // 10. مشغلات الاختبارات حسب القسم
 function startSurahQuiz(surahNum) {
     const s = getSurahByNum(surahNum);
-    const count = Math.min(12, Math.max(5, Math.ceil(s.ayahs / 15)));
+    const count = getSurahQuizSize(s);
     const qs = buildSurahDynamicQuestions(s, count);
     launchQuiz(`اختبار سورة ${s.name}`, qs, { type: 'surah', surahNum });
 }

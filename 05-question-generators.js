@@ -62,6 +62,10 @@ function shuffleArray(arr) {
 }
 
 function buildSurahDynamicQuestions(surahObj, targetCount) {
+    // عند توفر نص المصحف: أسئلة تغطي السورة كلها بحسب عدد آياتها
+    if (hasQuranTextFor(surahObj)) {
+        return buildSurahBlockQuestions(surahObj, targetCount);
+    }
     const pool = [];
     const direct = verifiedQuestionsBank.filter(q => q.surah === surahObj.num);
     direct.forEach(q => pool.push(randomizeQuestionOptions(q)));
@@ -368,3 +372,158 @@ function buildGrandAllQuestions() {
     return shuffleArray(grandPool);
 }
 
+// ============================================================
+// أسئلة السور بحسب عدد الآيات (من نص المصحف: 12-quran-text.js)
+//  - الفاتحة + من الأعلى (87) إلى الناس (114): سؤال لكل آية
+//  - بقية السور (من البقرة إلى الطارق): سؤال لكل 5 آيات، والباقي الأقل من 5 يأخذ سؤالاً
+// ============================================================
+function isPerAyahSurah(s) {
+    return s.num === 1 || s.num >= 87;
+}
+
+function getSurahQuestionCount(s) {
+    return isPerAyahSurah(s) ? s.ayahs : Math.ceil(s.ayahs / 5);
+}
+
+function hasQuranTextFor(s) {
+    return typeof quranText !== 'undefined' &&
+        Array.isArray(quranText[s.num]) &&
+        quranText[s.num].length === s.ayahs;
+}
+
+// عدد أسئلة اختبار السورة الذي يظهر ويُطلب فعلياً
+function getSurahQuizSize(s) {
+    if (hasQuranTextFor(s)) return getSurahQuestionCount(s);
+    return Math.min(12, Math.max(5, Math.ceil(s.ayahs / 15)));
+}
+
+// تقسيم الآية إلى كلمات (وإلصاق علامات الوقف المنفصلة بالكلمة السابقة)
+function getAyahWords(text) {
+    const words = [];
+    String(text).split(/\s+/).filter(Boolean).forEach(tok => {
+        if (/^[ۖ-ۜ۞۩]+$/.test(tok)) {
+            if (words.length) words[words.length - 1] += ' ' + tok;
+        } else {
+            words.push(tok);
+        }
+    });
+    return words;
+}
+
+// آيات مرشحة لتكون خيارات خاطئة: من السورة نفسها أولاً ثم من السور المجاورة (كلها من نص المصحف)
+function collectCandidateAyahs(s, excludeNums) {
+    const out = [];
+    quranText[s.num].forEach((t, i) => {
+        if (!excludeNums.includes(i + 1)) out.push(getAyahWords(t));
+    });
+    for (let d = 1; new Set(out.map(w => w.join(' '))).size < 40 && d <= 8; d++) {
+        [s.num - d, s.num + d].forEach(num => {
+            if (quranText[num]) quranText[num].forEach(t => out.push(getAyahWords(t)));
+        });
+    }
+    return out.filter(w => w.length >= 2);
+}
+
+function pickByClosestLength(cands, targetLen, mapFn, forbidden, need) {
+    // إزالة المكرر أولاً (بعض السور فيها آيات متطابقة كالرحمن والمرسلات)
+    const seen = new Set(forbidden);
+    const uniq = [];
+    shuffleArray(cands).forEach(w => {
+        const txt = mapFn(w);
+        if (!seen.has(txt)) { seen.add(txt); uniq.push({ w, txt }); }
+    });
+    uniq.sort((a, b) => Math.abs(a.w.length - targetLen) - Math.abs(b.w.length - targetLen));
+    return shuffleArray(uniq.slice(0, 14)).slice(0, need).map(x => x.txt);
+}
+
+function makeAyahQuestion(s, n, st, en) {
+    const text = quranText[s.num][n - 1];
+    const words = getAyahWords(text);
+    const range = st === en ? `الآية ${st}` : `الآيات ${st}–${en}`;
+    const base = {
+        category: 'ayahs', surah: s.num, juz: s.juz,
+        tag: `إكمال الآيات • سورة ${s.name} • ${range}`,
+        explanation: `الآية رقم (${n}) من سورة ${s.name}: ﴿ ${text} ﴾.`
+    };
+
+    if (words.length >= 5) {
+        // أكمل الآية
+        const split = Math.min(Math.max(3, Math.ceil(words.length / 2)), words.length - 2);
+        const start = Math.max(0, split - 12);
+        const ansWords = words.slice(split, split + 8);
+        const suffix = split + 8 < words.length ? ' …' : '';
+        const answer = ansWords.join(' ') + suffix;
+        const prompt = (start > 0 ? '… ' : '') + words.slice(start, split).join(' ');
+        // لو تكرر نفس المطلع في آية أخرى من السورة نضيف رقم الآية لإزالة اللبس
+        const promptKey = words.slice(start, split).join(' ');
+        const ambiguous = quranText[s.num].some((t, i) => i !== n - 1 && getAyahWords(t).slice(start, split).join(' ') === promptKey);
+        const distractors = pickByClosestLength(
+            collectCandidateAyahs(s, [n]), words.length,
+            w => w.slice(-ansWords.length).join(' ') + suffix, [answer], 3
+        );
+        if (distractors.length === 3) {
+            return randomizeQuestionOptions({
+                ...base,
+                question: `أكمل قوله تعالى في سورة ${s.name}${ambiguous ? ` (الآية رقم ${n})` : ''}:`,
+                verse: `﴿ ${prompt} ... ﴾`,
+                options: [answer, ...distractors], answer: 0
+            });
+        }
+    }
+
+    if (n > 1) {
+        // ما الآية التي تلي؟
+        const prevWords = getAyahWords(quranText[s.num][n - 2]);
+        const prevShown = (prevWords.length > 20 ? '… ' : '') + prevWords.slice(-20).join(' ');
+        const full = words.join(' ');
+        const distractors = pickByClosestLength(
+            collectCandidateAyahs(s, [n, n - 1]), words.length, w => w.join(' '), [full], 3
+        );
+        const prevText = quranText[s.num][n - 2];
+        const ambiguousNext = quranText[s.num].filter(x => x === prevText).length > 1;
+        return randomizeQuestionOptions({
+            ...base,
+            question: `ما الآية التي تأتي بعد قوله تعالى في سورة ${s.name}${ambiguousNext ? ` (الآية رقم ${n})` : ''}؟`,
+            verse: `﴿ ${prevShown} ﴾`,
+            options: [full, ...distractors], answer: 0
+        });
+    }
+
+    // أول آية في السورة
+    const full = words.join(' ');
+    const distractors = pickByClosestLength(
+        collectCandidateAyahs(s, [n]), words.length, w => w.join(' '), [full], 3
+    );
+    return randomizeQuestionOptions({
+        ...base,
+        question: `ما أول آية في سورة ${s.name}؟`,
+        verse: `﴿ سُورَةُ ${s.name} ﴾`,
+        options: [full, ...distractors], answer: 0
+    });
+}
+
+function buildSurahBlockQuestions(s, count) {
+    const size = isPerAyahSurah(s) ? 1 : 5;
+    const blocks = [];
+    for (let st = 1; st <= s.ayahs; st += size) blocks.push([st, Math.min(st + size - 1, s.ayahs)]);
+
+    let chosen = blocks;
+    if (count < blocks.length) {
+        chosen = shuffleArray(blocks).slice(0, count).sort((a, b) => a[0] - b[0]);
+    }
+
+    const used = new Set();
+    return chosen.map(([st, en]) => {
+        const nums = shuffleArray(Array.from({ length: en - st + 1 }, (_, i) => st + i));
+        let first = null, result = null;
+        for (const n of nums) {
+            const cand = makeAyahQuestion(s, n, st, en);
+            const key = cand.question + '|' + cand.verse;
+            if (!first) first = cand;
+            if (!used.has(key)) { result = cand; break; }
+        }
+        result = result || first;
+        used.add(result.question + '|' + result.verse);
+        return result;
+    });
+}

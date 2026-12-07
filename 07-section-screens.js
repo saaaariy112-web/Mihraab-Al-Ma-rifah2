@@ -9,7 +9,7 @@ function openSurahSelector() {
 function renderSurahGrid(list) {
     const grid = document.getElementById('surahGrid');
     grid.innerHTML = list.map(s => {
-        const qCount = buildSurahDynamicQuestions(s, Math.min(12, Math.max(5, Math.ceil(s.ayahs / 15)))).length;
+        const qCount = getSurahQuizSize(s);
         return `
             <div class="touch-card p-4 rounded-2xl border border-slate-200 hover:border-teal-600 bg-slate-50/70 hover:bg-teal-50/40 transition flex flex-col justify-between">
                 <div class="cursor-pointer" onclick="startSurahQuiz(${s.num})">

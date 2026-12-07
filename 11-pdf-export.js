@@ -59,7 +59,7 @@ function downloadCurrentQuizPDF() {
 
 function downloadSurahPDF(surahNum) {
     const s = getSurahByNum(surahNum);
-    const qs = buildSurahDynamicQuestions(s, 8);
+    const qs = buildSurahDynamicQuestions(s, getSurahQuizSize(s));
     exportHtmlElementToPDF(buildQuestionsSheetElement(`أسئلة سورة ${s.name}`, qs), `surah-${surahNum}.pdf`);
 }
 
