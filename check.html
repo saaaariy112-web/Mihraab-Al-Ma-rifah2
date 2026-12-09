@@ -113,13 +113,13 @@
       const bad = [];
       for (let j = 1; j <= 30; j++) {
         for (let k = 0; k < 3; k++) {
-          const qs = buildJuzQuestions(j, 30);
-          if (qs.length !== 30) { bad.push(`الجزء ${j}: العدد ${qs.length}`); break; }
+          const qs = buildJuzQuestions(j, 50);
+          if (qs.length !== 50) { bad.push(`الجزء ${j}: العدد ${qs.length}`); break; }
           const out = qs.filter(q => !inJuz(q, j)).length;
           if (out) { bad.push(`الجزء ${j}: ${out} سؤال خارج نطاقه`); break; }
         }
       }
-      return { ok: !bad.length, detail: bad.length ? first(bad) : 'الأجزاء الثلاثون: 30 سؤالاً لكل جزء، وكلها داخل نطاقه' };
+      return { ok: !bad.length, detail: bad.length ? first(bad) : 'الأجزاء الثلاثون: 50 سؤالاً لكل جزء، وكلها داخل نطاقه' };
     });
 
     test('حدود الأجزاء تغطي المصحف كله دون تداخل', () => {

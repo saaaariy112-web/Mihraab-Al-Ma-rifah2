@@ -212,7 +212,8 @@ function randomizeQuestionOptions(q) {
     };
 }
 
-function buildJuzQuestions(juzNum, count = 30) {
+function buildJuzQuestions(juzNum, count = 50) {
+    if (quranTextReady()) return buildJuzRangeQuestions(juzNum, count);
     const juzInfo = juzData.find(j => j.num === juzNum) || juzData[0];
     const direct = verifiedQuestionsBank.filter(q => q.juz === juzNum && (q.category === 'ayahs' || !q.category));
     const pool = [...direct];
@@ -233,6 +234,7 @@ function buildJuzQuestions(juzNum, count = 30) {
 }
 
 function buildCumulativeQuestions(levelObj) {
+    if (quranTextReady()) return buildCumulativeRangeQuestions(levelObj);
     const total = levelObj.qCount;
     const pool = [];
     const juzList = levelObj.juzList;
@@ -513,17 +515,95 @@ function buildSurahBlockQuestions(s, count) {
     }
 
     const used = new Set();
-    return chosen.map(([st, en]) => {
-        const nums = shuffleArray(Array.from({ length: en - st + 1 }, (_, i) => st + i));
-        let first = null, result = null;
-        for (const n of nums) {
-            const cand = makeAyahQuestion(s, n, st, en);
-            const key = cand.question + '|' + cand.verse;
-            if (!first) first = cand;
-            if (!used.has(key)) { result = cand; break; }
+    return chosen.map(([st, en]) => pickBlockQuestion(s, st, en, used));
+}
+
+// سؤال واحد لمقطع الآيات من st إلى en، مع تجنب تكرار نفس السؤال
+function pickBlockQuestion(s, st, en, used) {
+    const nums = shuffleArray(Array.from({ length: en - st + 1 }, (_, i) => st + i));
+    let first = null, result = null;
+    for (const n of nums) {
+        const cand = makeAyahQuestion(s, n, st, en);
+        const key = cand.question + '|' + cand.verse;
+        if (!first) first = cand;
+        if (!used.has(key)) { result = cand; break; }
+    }
+    result = result || first;
+    used.add(result.question + '|' + result.verse);
+    return result;
+}
+
+// ============================================================
+// اختبار الأجزاء والاختبار التراكمي: أسئلة كل جزء من آياته هو فقط
+// (بداية كل جزء: [رقم السورة، رقم الآية]، ونهايته قبل بداية الجزء التالي)
+// ============================================================
+const JUZ_STARTS = [
+    [1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41],
+    [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56],
+    [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1]
+];
+
+function quranTextReady() {
+    if (typeof quranText === 'undefined') return false;
+    if (quranTextReady._ok === undefined) {
+        quranTextReady._ok = allSurahs.every(s => hasQuranTextFor(s));
+    }
+    return quranTextReady._ok;
+}
+
+// نطاقات الجزء: قائمة {s: السورة, from: أول آية, to: آخر آية}
+function getJuzRanges(juzNum) {
+    const [s1, a1] = JUZ_STARTS[juzNum - 1];
+    const [s2, a2] = juzNum < 30 ? JUZ_STARTS[juzNum] : [115, 1];
+    const ranges = [];
+    for (let s = s1; s <= 114 && (s < s2 || (s === s2 && a2 > 1)); s++) {
+        const sur = getSurahByNum(s);
+        const from = s === s1 ? a1 : 1;
+        const to = s === s2 ? a2 - 1 : sur.ayahs;
+        if (to >= from) ranges.push({ s: sur, from, to });
+    }
+    return ranges;
+}
+
+// مقاطع داخل الجزء (الأصل 5 آيات، ويصغر المقطع في الأجزاء القصيرة ليكفي عدد الأسئلة المطلوب)
+function getJuzUnits(juzNum, size = 5) {
+    const units = [];
+    getJuzRanges(juzNum).forEach(r => {
+        for (let st = r.from; st <= r.to; st += size) {
+            units.push({ s: r.s, st, en: Math.min(st + size - 1, r.to) });
         }
-        result = result || first;
-        used.add(result.question + '|' + result.verse);
-        return result;
     });
+    return units;
+}
+
+function buildJuzRangeQuestions(juzNum, count) {
+    const totalAyahs = getJuzRanges(juzNum).reduce((sum, r) => sum + (r.to - r.from + 1), 0);
+    const units = getJuzUnits(juzNum, Math.max(1, Math.min(5, Math.floor(totalAyahs / count))));
+    const k = Math.min(count, units.length);
+    const used = new Set();
+    const out = [];
+    for (let i = 0; i < k; i++) {
+        // نقسم الجزء إلى k شرائح متساوية ونأخذ مقطعاً عشوائياً من كل شريحة: تغطية كاملة وتنوّع في كل مرة
+        const lo = Math.floor(i * units.length / k);
+        const hi = Math.max(lo + 1, Math.floor((i + 1) * units.length / k));
+        const u = units[lo + Math.floor(Math.random() * (hi - lo))];
+        const q = pickBlockQuestion(u.s, u.st, u.en, used);
+        const range = u.st === u.en ? `الآية ${u.st}` : `الآيات ${u.st}–${u.en}`;
+        out.push({ ...q, juz: juzNum, tag: `الجزء ${juzNum} • سورة ${u.s.name} • ${range}` });
+    }
+    return shuffleArray(out);
+}
+
+// المرحلة التراكمية: نوزّع عدد الأسئلة بالتساوي على أجزائها، ولكل جزء أسئلته من آياته فقط
+function buildCumulativeRangeQuestions(levelObj) {
+    const total = levelObj.qCount;
+    const list = levelObj.juzList;
+    const base = Math.floor(total / list.length);
+    const alloc = list.map(() => base);
+    shuffleArray(list.map((_, i) => i)).slice(0, total - base * list.length).forEach(i => alloc[i]++);
+    const pool = [];
+    list.forEach((j, i) => {
+        buildJuzRangeQuestions(j, alloc[i]).forEach(q => pool.push({ ...q, tag: `${levelObj.title} • الجزء ${j}` }));
+    });
+    return shuffleArray(pool).slice(0, total);
 }

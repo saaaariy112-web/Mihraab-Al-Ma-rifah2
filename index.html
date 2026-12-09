@@ -320,10 +320,10 @@
                             <div class="cursor-pointer" onclick="openJuzSelector()">
                                 <div class="flex items-center justify-between mb-3.5">
                                     <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl shadow-xs">📚</span>
-                                    <span class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full">30 جزءاً • 30 سؤالاً</span>
+                                    <span class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full">30 جزءاً • 50 سؤالاً</span>
                                 </div>
                                 <h4 class="text-lg font-extrabold text-slate-800 mb-1.5">اختبار الأجزاء المفردة</h4>
-                                <p class="text-sm text-slate-600 leading-relaxed">اختبر حفظك في آيات وسور كل جزء على حدة (30 سؤالاً حصرياً من آيات الجزء دون أي أسئلة خارجية).</p>
+                                <p class="text-sm text-slate-600 leading-relaxed">اختبر حفظك في آيات وسور كل جزء على حدة (50 سؤالاً حصرياً من آيات الجزء دون أي أسئلة خارجية).</p>
                             </div>
                             <div class="mt-4 pt-3.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
                                 <button type="button" onclick="openJuzSelector()" class="touch-target px-3 py-2 rounded-xl bg-emerald-600/10 text-emerald-800 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:bg-emerald-600 active:text-white transition">
@@ -1054,10 +1054,12 @@
             <p class="text-xs text-slate-400">
                 نص المصحف الشريف (رواية حفص عن عاصم) مصدره <a href="https://tanzil.net" target="_blank" rel="noopener" class="text-emerald-400 underline">مشروع تنزيل (tanzil.net)</a>
             </p>
+            <p class="text-xs text-slate-500">الإصدار <span id="appVersion">—</span></p>
         </div>
     </footer>
 
     <!-- المنطق البرمجي (مقسّم حسب الوظيفة) -->
+    <script src="00-version.js"></script>
     <script src="01-ui-helpers.js"></script>
     <script src="02-data-surahs-juz.js"></script>
     <script src="03-data-questions-bank.js"></script>
@@ -1070,5 +1072,6 @@
     <script src="09-results-certificates.js"></script>
     <script src="10-quiz-launchers.js"></script>
     <script src="11-pdf-export.js"></script>
+    <script>try { document.getElementById("appVersion").textContent = APP_VERSION.number + " • " + APP_VERSION.date; } catch (e) {}</script>
 </body>
 </html>

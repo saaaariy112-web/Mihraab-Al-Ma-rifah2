@@ -48,7 +48,7 @@ function openJuzSelector() {
             <div class="cursor-pointer" onclick="startJuzQuiz(${j.num})">
                 <div class="flex items-center justify-between mb-2">
                     <span class="px-3 py-1 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">الجزء ${j.num}</span>
-                    <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">30 سؤالاً</span>
+                    <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">50 سؤالاً</span>
                 </div>
                 <h4 class="font-extrabold text-slate-800 text-base mt-1">${j.name}</h4>
                 <p class="text-xs text-slate-500 mt-1">${j.desc}</p>

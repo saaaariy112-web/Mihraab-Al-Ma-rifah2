@@ -8,7 +8,7 @@ function startSurahQuiz(surahNum) {
 
 function startJuzQuiz(juzNum) {
     const j = juzData.find(x => x.num === juzNum) || juzData[0];
-    const qs = buildJuzQuestions(juzNum, 30);
+    const qs = buildJuzQuestions(juzNum, 50);
     launchQuiz(`اختبار ${j.name}`, qs, { type: 'juz', juzNum });
 }
 
