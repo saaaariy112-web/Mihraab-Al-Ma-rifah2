@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>فحص منصة محراب المعرفة</title>
+<style>
+  :root { --bg:#f6f8f7; --card:#fff; --ink:#1b2a24; --muted:#5b6b64; --ok:#0f7a4d; --okbg:#e6f6ee; --bad:#b3261e; --badbg:#fdecea; --line:#dfe7e3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1714; --card:#17221d; --ink:#e8f1ec; --muted:#9db0a7; --ok:#4cd08f; --okbg:#12301f; --bad:#ff8a80; --badbg:#3a1714; --line:#27372f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: system-ui, "Segoe UI", Tahoma, sans-serif; line-height:1.7; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.35rem; margin: 8px 0 4px; }
+  .meta { color: var(--muted); font-size: .9rem; margin-bottom: 16px; }
+  .banner { border-radius: 16px; padding: 18px 20px; font-weight: 700; font-size: 1.15rem; margin-bottom: 18px; border: 1px solid var(--line); }
+  .banner.run { background: var(--card); }
+  .banner.ok { background: var(--okbg); color: var(--ok); }
+  .banner.bad { background: var(--badbg); color: var(--bad); }
+  .banner small { display:block; font-weight:400; font-size:.9rem; margin-top:4px; color: inherit; opacity:.9; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+  .ic { font-size: 1.2rem; line-height: 1.5; }
+  .name { font-weight: 600; }
+  .detail { color: var(--muted); font-size: .9rem; word-break: break-word; }
+  li.bad { border-color: var(--bad); }
+  li.bad .detail { color: var(--bad); }
+  button { margin-top: 18px; font: inherit; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; min-height: 44px; }
+  button:focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
+  .hint { margin-top: 16px; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>فحص منصة محراب المعرفة</h1>
+  <div class="meta" id="meta">…</div>
+  <div class="banner run" id="banner" role="status">جارٍ الفحص…</div>
+  <ul id="list"></ul>
+  <button type="button" id="again">إعادة الفحص</button>
+  <p class="hint">إذا ظهر أي بند بعلامة ❌، التقطي صورة لهذه الصفحة وأرسليها، ويكفي ذلك لمعرفة الخلل.</p>
+</main>
+
+<!-- نفس ملفات المنصة التي تُحمَّل في الصفحة الرئيسية (البيانات والمولّدات فقط) -->
+<script src="00-version.js"></script>
+<script src="02-data-surahs-juz.js"></script>
+<script src="03-data-questions-bank.js"></script>
+<script src="04-data-hidayat.js"></script>
+<script src="12-quran-text.js"></script>
+<script src="05-question-generators.js"></script>
+<script>
+(function () {
+  const results = [];
+  function test(name, fn) {
+    try {
+      const r = fn();
+      results.push({ name, ok: r.ok, detail: r.detail || '' });
+    } catch (e) {
+      results.push({ name, ok: false, detail: 'تعذّر الفحص: ' + e.message });
+    }
+  }
+  const has = n => { try { return typeof eval(n) !== 'undefined'; } catch (e) { return false; } };
+  const first = (arr, n = 6) => arr.slice(0, n).join('، ') + (arr.length > n ? ` … (+${arr.length - n})` : '');
+
+  function explainAyah(q) { const m = (q.explanation || '').match(/الآية رقم \((\d+)\)/); return m ? +m[1] : null; }
+  function inJuz(q, j) {
+    const n = explainAyah(q);
+    return n !== null && getJuzRanges(j).some(r => r.s.num === q.surah && n >= r.from && n <= r.to);
+  }
+
+  function run() {
+    results.length = 0;
+
+    test('الملفات الأساسية محمّلة (السور والأجزاء)', () => {
+      const ok = has('allSurahs') && allSurahs.length === 114 && has('juzData') && juzData.length === 30;
+      return { ok, detail: ok ? '114 سورة و30 جزءاً' : 'بيانات السور أو الأجزاء ناقصة (تحققي من 02-data-surahs-juz.js)' };
+    });
+
+    test('نص المصحف محمّل وكامل', () => {
+      if (!has('quranText')) return { ok: false, detail: 'ملف 12-quran-text.js غير موجود أو لم يُحمَّل' };
+      let total = 0, miss = [];
+      allSurahs.forEach(s => {
+        const v = quranText[s.num];
+        if (!v || v.length !== s.ayahs || v.some(x => !x)) miss.push(s.name);
+        else total += v.length;
+      });
+      return { ok: !miss.length && total === 6236, detail: miss.length ? 'سور ناقصة أو غير مطابقة: ' + first(miss) : `${total} آية في 114 سورة (المطلوب 6236)` };
+    });
+
+    test('أسئلة السور حسب القاعدة (الناس→الأعلى سؤال لكل آية، والباقي لكل 5 آيات)', () => {
+      if (!has('getSurahQuizSize') || !has('hasQuranTextFor')) return { ok: false, detail: 'ملف المولّد قديم: 05-question-generators.js لم يُحدَّث بعد' };
+      const bad = [];
+      allSurahs.forEach(s => {
+        const expect = (s.num === 1 || s.num >= 87) ? s.ayahs : Math.ceil(s.ayahs / 5);
+        const got = buildSurahDynamicQuestions(s, getSurahQuizSize(s)).length;
+        if (getSurahQuizSize(s) !== expect || got !== expect) bad.push(`${s.name} (المطلوب ${expect}، الفعلي ${got})`);
+      });
+      const ex = ['البقرة', 'الأنعام', 'التوبة', 'الناس'].map(n => { const s = allSurahs.find(x => x.name === n); return `${n} ${getSurahQuizSize(s)}`; }).join(' • ');
+      return { ok: !bad.length, detail: bad.length ? first(bad) : 'كل السور الـ 114 مطابقة. أمثلة: ' + ex };
+    });
+
+    test('جودة أسئلة السور (4 خيارات مختلفة وإجابة صحيحة موجودة)', () => {
+      const bad = [];
+      allSurahs.forEach(s => {
+        buildSurahDynamicQuestions(s, getSurahQuizSize(s)).forEach(q => {
+          if (!q.options || q.options.length !== 4 || new Set(q.options).size !== 4 || !(q.answer >= 0 && q.answer < 4) || !q.question) bad.push(s.name);
+        });
+      });
+      return { ok: !bad.length, detail: bad.length ? 'مشكلة في: ' + first([...new Set(bad)]) : 'سليمة' };
+    });
+
+    test('اختبار الجزء يأخذ أسئلته من آيات الجزء نفسه', () => {
+      if (!has('buildJuzRangeQuestions') || !has('getJuzRanges')) return { ok: false, detail: 'ملف المولّد قديم: اختبار الأجزاء ما زال يسحب من السورة كلها. ارفعي 05-question-generators.js الجديد' };
+      const bad = [];
+      for (let j = 1; j <= 30; j++) {
+        for (let k = 0; k < 3; k++) {
+          const qs = buildJuzQuestions(j, 30);
+          if (qs.length !== 30) { bad.push(`الجزء ${j}: العدد ${qs.length}`); break; }
+          const out = qs.filter(q => !inJuz(q, j)).length;
+          if (out) { bad.push(`الجزء ${j}: ${out} سؤال خارج نطاقه`); break; }
+        }
+      }
+      return { ok: !bad.length, detail: bad.length ? first(bad) : 'الأجزاء الثلاثون: 30 سؤالاً لكل جزء، وكلها داخل نطاقه' };
+    });
+
+    test('حدود الأجزاء تغطي المصحف كله دون تداخل', () => {
+      if (!has('getJuzRanges')) return { ok: false, detail: 'ملف المولّد قديم' };
+      const seen = new Set(); let dup = 0;
+      for (let j = 1; j <= 30; j++) getJuzRanges(j).forEach(r => { for (let a = r.from; a <= r.to; a++) { const k = r.s.num + ':' + a; if (seen.has(k)) dup++; seen.add(k); } });
+      return { ok: seen.size === 6236 && !dup, detail: `${seen.size} آية موزعة على 30 جزءاً، تداخل: ${dup}` };
+    });
+
+    test('الاختبارات التراكمية (29 مرحلة) بأعدادها وأجزائها', () => {
+      if (!has('cumulativeLevels')) return { ok: false, detail: 'بيانات المراحل غير موجودة' };
+      const bad = [];
+      cumulativeLevels.forEach(l => {
+        const qs = buildCumulativeQuestions(l);
+        if (qs.length !== l.qCount) bad.push(`المرحلة ${l.id}: العدد ${qs.length} بدل ${l.qCount}`);
+        else if (has('getJuzRanges')) {
+          const parts = new Set();
+          qs.forEach(q => { const m = q.tag.match(/الجزء (\d+)$/); const j = m && +m[1]; parts.add(j); if (!l.juzList.includes(j) || !inJuz(q, j)) bad.push(`المرحلة ${l.id}: سؤال خارج نطاق جزئه`); });
+          if (parts.size !== l.juzList.length) bad.push(`المرحلة ${l.id}: جزء غير ممثَّل`);
+        }
+      });
+      return { ok: !bad.length && cumulativeLevels.length === 29, detail: bad.length ? first([...new Set(bad)]) : `${cumulativeLevels.length} مرحلة من ${cumulativeLevels[0].qCount} إلى ${cumulativeLevels[cumulativeLevels.length - 1].qCount} سؤالاً` };
+    });
+
+    test('الاختبار الجامع = 600 سؤال', () => {
+      const n = buildGrandAllQuestions().length;
+      return { ok: n === 600, detail: `العدد الفعلي ${n}` };
+    });
+
+    render();
+  }
+
+  function render() {
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+    results.forEach(r => {
+      const li = document.createElement('li');
+      li.className = r.ok ? 'ok' : 'bad';
+      li.innerHTML = '<span class="ic" aria-hidden="true"></span><div><div class="name"></div><div class="detail"></div></div>';
+      li.querySelector('.ic').textContent = r.ok ? '✅' : '❌';
+      li.querySelector('.name').textContent = r.name;
+      li.querySelector('.detail').textContent = r.detail;
+      list.appendChild(li);
+    });
+    const failed = results.filter(r => !r.ok).length;
+    const b = document.getElementById('banner');
+    b.className = 'banner ' + (failed ? 'bad' : 'ok');
+    b.innerHTML = failed
+      ? `❌ ${failed} من ${results.length} فحوص فشلت<small>راجعي البنود الحمراء أدناه</small>`
+      : `✅ كل الفحوص ناجحة (${results.length} من ${results.length})<small>المنصة المنشورة تعمل بالنسخة الجديدة</small>`;
+    const v = has('APP_VERSION') ? `الإصدار ${APP_VERSION.number} • ${APP_VERSION.date}` : 'ملف الإصدار 00-version.js غير موجود';
+    document.getElementById('meta').textContent = v + ' • وقت الفحص: ' + new Date().toLocaleTimeString('ar-SA');
+  }
+
+  document.getElementById('again').addEventListener('click', () => { document.getElementById('banner').className = 'banner run'; document.getElementById('banner').textContent = 'جارٍ الفحص…'; setTimeout(run, 30); });
+  window.addEventListener('load', () => setTimeout(run, 30));
+})();
+</script>
+</body>
+</html>
