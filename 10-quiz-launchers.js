@@ -29,11 +29,8 @@ function startAsbabQuiz(levelId) {
         title = `أسباب النزول • المستوى ${lvlNum}`;
     }
     const targetLen = levelId === 'all' ? 30 : 10;
-    const pool = [];
-    while (pool.length < targetLen) {
-        pool.push(randomizeQuestionOptions(filtered[pool.length % filtered.length]));
-    }
-    launchQuiz(title, shuffleArray(pool).slice(0, targetLen), { type: 'asbab', levelId });
+    const pool = takeUnique(filtered, targetLen);
+    launchQuiz(`${title} (${pool.length} ${pool.length > 10 ? 'سؤالاً' : 'أسئلة'})`, pool, { type: 'asbab', levelId });
 }
 
 function startTajweedQuiz(level) {
@@ -41,15 +38,12 @@ function startTajweedQuiz(level) {
     let pool = [];
     let title = 'الاختبار النهائي الشامل للتجويد';
     if (level === 'all') {
-        while (pool.length < 50) {
-            pool.push(randomizeQuestionOptions(allTajweed[pool.length % allTajweed.length]));
-        }
+        pool = takeUnique(allTajweed, 60);
+        title += ` (${pool.length} سؤالاً)`;
     } else {
         const lvlList = allTajweed.filter(q => q.level === level);
         const source = lvlList.length > 0 ? lvlList : allTajweed;
-        while (pool.length < 15) {
-            pool.push(randomizeQuestionOptions(source[pool.length % source.length]));
-        }
+        pool = takeUnique(source, 30);
         const names = { beginner: 'المبتدئ', intermediate: 'المتوسط', advanced: 'المتقدم' };
         title = `اختبار التجويد • المستوى ${names[level] || level}`;
     }
@@ -59,21 +53,19 @@ function startTajweedQuiz(level) {
 function startMeaningsJuzQuiz(juzNum) {
     const j = juzData.find(x => x.num === juzNum) || juzData[0];
     const qs = buildMeaningsForJuz(juzNum, 15);
+    if (!qs.length) { showToast(`معاني كلمات ${j.name}: لا توجد بعدُ أسئلة موثقة لهذا الجزء`, '📝', 3500); return; }
     launchQuiz(`معاني كلمات ${j.name}`, qs, { type: 'meanings_juz', juzNum });
 }
 
 function startMutashabihatJuzQuiz(juzNum) {
     const j = juzData.find(x => x.num === juzNum) || juzData[0];
     const qs = buildMutashabihatForJuz(juzNum, 15);
+    if (!qs.length) { showToast(`متشابهات ${j.name}: لا توجد بعدُ أسئلة موثقة لهذا الجزء`, '📝', 3500); return; }
     launchQuiz(`متشابهات ${j.name}`, qs, { type: 'mutashabihat_juz', juzNum });
 }
 
 function startMutashabihatAllQuiz() {
-    const base = verifiedQuestionsBank.filter(q => q.category === 'mutashabihat');
-    const pool = [];
-    while (pool.length < 30) {
-        pool.push(randomizeQuestionOptions(base[pool.length % base.length]));
-    }
+    const pool = pickSpreadByJuz(getVerifiedMutashabihat(), 30).map(randomizeQuestionOptions);
     launchQuiz('الاختبار الشامل لجميع متشابهات القرآن', shuffleArray(pool), { type: 'mutashabihat_all' });
 }
 
@@ -84,15 +76,12 @@ function startSpecialQuiz(specialKey) {
         return;
     }
     const catMap = {
-        parables: { cat: 'parables', title: 'اختبار الأمثال في القرآن الكريم (30 سؤالاً)' },
-        stories: { cat: 'stories', title: 'اختبار القصص في القرآن الكريم (30 سؤالاً)' }
+        parables: { cat: 'parables', title: 'اختبار الأمثال في القرآن الكريم' },
+        stories: { cat: 'stories', title: 'اختبار القصص في القرآن الكريم' }
     };
     const cfg = catMap[specialKey] || { cat: 'stories', title: 'اختبار علوم القرآن' };
     const base = verifiedQuestionsBank.filter(q => q.category === cfg.cat);
-    const pool = [];
-    while (pool.length < 30) {
-        pool.push(randomizeQuestionOptions(base[pool.length % base.length]));
-    }
-    launchQuiz(cfg.title, shuffleArray(pool), { type: 'special', specialKey });
+    const pool = takeUnique(base, 30);
+    launchQuiz(`${cfg.title} (${pool.length} ${pool.length > 10 ? 'سؤالاً' : 'أسئلة'})`, pool, { type: 'special', specialKey });
 }
 

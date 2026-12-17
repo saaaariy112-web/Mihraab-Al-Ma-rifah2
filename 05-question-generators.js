@@ -1,20 +1,23 @@
 
 function getAllHidayatEntries() {
-    return Array.isArray(maalimTadabburHidayat) ? maalimTadabburHidayat : [];
+    const base = Array.isArray(maalimTadabburHidayat) ? maalimTadabburHidayat : [];
+    const book = (typeof hidayatBookCards !== 'undefined' && Array.isArray(hidayatBookCards)) ? hidayatBookCards : [];
+    // بطاقات كل جزء متجاورة: البطاقات السابقة ثم المنقولة من الكتاب
+    return [...base, ...book].map((e, i) => ({ e, i })).sort((x, y) => (x.e.juz - y.e.juz) || (x.i - y.i)).map(x => x.e);
 }
 
 // توليد أسئلة الهدايات من كتاب «معالم التدبر: هدايات القرآن الكريم»
 function buildHidayatQuizQuestions(juzFilter = null) {
     const all = getAllHidayatEntries();
     const source = juzFilter ? all.filter(item => item.juz === juzFilter) : all;
-    const list = source.length > 0 ? source : all;
+    const list = source; // لا تُستعار هدايات جزء لجزء آخر
     const questions = [];
 
     list.forEach(item => {
         questions.push(randomizeQuestionOptions({
             category: 'hidayat',
             juz: item.juz,
-            tag: `معالم التدبر • الجزء ${item.juz} (سورة ${item.surahName})`,
+            tag: `${item.fromBook ? 'هدايات القرآن الكريم' : 'هدايات (إعداد المنصة)'} • الجزء ${item.juz} (سورة ${item.surahName})`,
             question: item.checkQuestion,
             verse: item.verse,
             options: item.checkOptions,
@@ -33,12 +36,12 @@ function buildHidayatQuizQuestions(juzFilter = null) {
                 questions.push(randomizeQuestionOptions({
                     category: 'hidayat',
                     juz: item.juz,
-                    tag: `معالم التدبر (بيان الغريب) • سورة ${item.surahName}`,
-                    question: `ما معنى قوله تعالى: ﴿ ${targetWord.word} ﴾ في سورة ${item.surahName} كما ورد في كتاب «معالم التدبر»؟`,
+                    tag: `${item.fromBook ? 'هدايات القرآن الكريم (بيان الغريب)' : 'بيان الغريب (إعداد المنصة)'} • سورة ${item.surahName}`,
+                    question: item.fromBook ? `ما معنى قوله تعالى: ﴿ ${targetWord.word} ﴾ في سورة ${item.surahName} كما ورد في كتاب «هدايات القرآن الكريم»؟` : `ما معنى قوله تعالى: ﴿ ${targetWord.word} ﴾ في سورة ${item.surahName}؟`,
                     verse: item.verse,
                     options: [targetWord.meaning, ...distractors],
                     answer: 0,
-                    explanation: `بيان الغريب في «معالم التدبر»: (${targetWord.word}) معناها: ${targetWord.meaning}.`
+                    explanation: `${item.fromBook ? 'بيان الغريب في «هدايات القرآن الكريم» (ص ' + item.bookPage + ')' : 'بيان الغريب'}: (${targetWord.word}) معناها: ${targetWord.meaning}.`
                 }));
             }
         }
@@ -251,40 +254,116 @@ function buildCumulativeQuestions(levelObj) {
     return shuffleArray(pool).slice(0, total);
 }
 
-function buildMeaningsForJuz(juzNum, count = 15) {
-    const direct = verifiedQuestionsBank.filter(q => q.category === 'meanings' && q.juz === juzNum);
-    const allMeanings = verifiedQuestionsBank.filter(q => q.category === 'meanings');
-    const juzInfo = juzData.find(j => j.num === juzNum) || juzData[0];
-    const pool = [...direct];
-    let idx = 0;
-    while (pool.length < count) {
-        const base = allMeanings[idx % allMeanings.length];
-        pool.push({
-            ...base,
-            juz: juzNum,
-            tag: `معاني الكلمات • الجزء ${juzNum} (${juzInfo.desc})`
-        });
-        idx++;
+// ============================================================
+// معاني الكلمات والمتشابهات الموثقة (الإصدار 1.4)
+//  - لا يُستعمل في اختبار أي جزء إلا ما ثبت أنه من آيات ذلك الجزء
+//  - لا تكرار ولا نقل لأسئلة جزء إلى جزء آخر
+//  - المصادر: 03-data-questions-bank.js + 13-data-mutashabihat.js + 14-data-meanings.js
+// ============================================================
+function refLabelText(ref, ctx) {
+    const parts = String(ref).split('/').map(x => x.split(':').map(Number));
+    const [s, a1] = parts[0];
+    const aEnd = parts[parts.length - 1][1] + (ctx ? 1 : 0);
+    const name = (getSurahByNum(s) || {}).name || '';
+    return aEnd > a1 ? `سورة ${name}، الآيات ${a1}–${aEnd}` : `سورة ${name}، الآية ${a1}`;
+}
+
+function ayahTextForRef(ref, ctx) {
+    if (typeof quranText === 'undefined') return '';
+    const parts = String(ref).split('/').map(x => x.split(':').map(Number));
+    const texts = parts.map(([s, a]) => (quranText[s] || [])[a - 1]).filter(Boolean);
+    if (ctx) {
+        const [s, a] = parts[parts.length - 1];
+        const next = (quranText[s] || [])[a];
+        if (next) texts.push(next);
     }
+    return texts.join(' * ');
+}
+
+let _verifiedMutashabihatCache = null;
+function getVerifiedMutashabihat() {
+    if (_verifiedMutashabihatCache) return _verifiedMutashabihatCache;
+    const bank = verifiedQuestionsBank.filter(q => q.category === 'mutashabihat');
+    const generated = (typeof mutashabihatVerified !== 'undefined' ? mutashabihatVerified : []).map(q => {
+        const label = refLabelText(q.ref, q.ctx);
+        const others = q.similarRefs.map((r, i) => `${refLabelText(r, q.ctx)}: ${q.options[i + 1]}`).join(' — ');
+        return {
+            category: 'mutashabihat',
+            juz: q.juz,
+            ref: q.ref,
+            tag: `متشابهات القرآن • الجزء ${q.juz} • ${label}`,
+            question: q.question,
+            verse: `﴿ ${ayahTextForRef(q.ref, q.ctx)} ﴾`,
+            options: q.options,
+            answer: q.answer,
+            explanation: `الصواب في ${label}: ${q.options[q.answer]}. وأما الصيغ الأخرى فمواضعها: ${others}.`
+        };
+    });
+    _verifiedMutashabihatCache = [...bank, ...generated];
+    return _verifiedMutashabihatCache;
+}
+
+function getVerifiedMeanings() {
+    const bank = verifiedQuestionsBank.filter(q => q.category === 'meanings');
+    const generated = typeof meaningsVerified !== 'undefined' ? meaningsVerified : [];
+    return [...bank, ...generated];
+}
+
+function getMeaningsCountForJuz(juzNum) {
+    return getVerifiedMeanings().filter(q => q.juz === juzNum).length;
+}
+
+function getMutashabihatCountForJuz(juzNum) {
+    return getVerifiedMutashabihat().filter(q => q.juz === juzNum).length;
+}
+
+function buildMeaningsForJuz(juzNum, count = 15) {
+    const pool = getVerifiedMeanings().filter(q => q.juz === juzNum);
     return shuffleArray(pool).slice(0, count).map(randomizeQuestionOptions);
 }
 
 function buildMutashabihatForJuz(juzNum, count = 15) {
-    const direct = verifiedQuestionsBank.filter(q => q.category === 'mutashabihat' && q.juz === juzNum);
-    const allMut = verifiedQuestionsBank.filter(q => q.category === 'mutashabihat');
-    const juzInfo = juzData.find(j => j.num === juzNum) || juzData[0];
-    const pool = [...direct];
-    let idx = 0;
-    while (pool.length < count) {
-        const base = allMut[idx % allMut.length];
-        pool.push({
-            ...base,
-            juz: juzNum,
-            tag: `متشابهات القرآن • الجزء ${juzNum} (${juzInfo.desc})`
-        });
-        idx++;
-    }
+    const pool = getVerifiedMutashabihat().filter(q => q.juz === juzNum);
     return shuffleArray(pool).slice(0, count).map(randomizeQuestionOptions);
+}
+
+// سحب عدد من الأسئلة دون تكرار، موزعة على الأجزاء قدر الإمكان
+function pickSpreadByJuz(pool, count) {
+    const byJuz = {};
+    shuffleArray(pool).forEach(q => { (byJuz[q.juz] = byJuz[q.juz] || []).push(q); });
+    const keys = shuffleArray(Object.keys(byJuz));
+    const out = [];
+    let round = 0;
+    while (out.length < count && keys.some(k => byJuz[k].length > round)) {
+        keys.forEach(k => { if (out.length < count && byJuz[k][round]) out.push(byJuz[k][round]); });
+        round++;
+    }
+    return out;
+}
+
+// توزيع أسئلة الاختبار الجامع (600) بلا تكرار: كل قسم بقدر ما فيه من أسئلة موثقة فعلاً
+function getGrandPlan() {
+    const n = c => verifiedQuestionsBank.filter(q => q.category === c).length;
+    const plan = {
+        ayahs: 345,
+        asbab: Math.min(30, n('asbab')),
+        stories: Math.min(30, n('stories')),
+        tajweed: Math.min(60, n('tajweed')),
+        meanings: Math.min(50, getVerifiedMeanings().length),
+        parables: Math.min(30, n('parables'))
+    };
+    const used = Object.values(plan).reduce((a, b) => a + b, 0);
+    plan.mutashabihat = Math.min(getVerifiedMutashabihat().length, 600 - used);
+    return plan;
+}
+
+// تحديث أرقام لوحة الاختبار الجامع في الصفحة الرئيسية بحسب التوزيع الفعلي
+function fillGrandPlanLabels() {
+    const plan = getGrandPlan();
+    document.querySelectorAll('[data-grand]').forEach(el => {
+        const k = el.getAttribute('data-grand');
+        if (plan[k] != null) el.textContent = `${plan[k]} سؤالاً`;
+    });
 }
 
 function buildGrandAllQuestions() {
@@ -305,86 +384,39 @@ function buildGrandAllQuestions() {
     const selectedSurahQuestions = shuffleArray(allSurahQuestionsPool).slice(0, 345);
     grandPool.push(...selectedSurahQuestions);
 
-    const asbabBase = verifiedQuestionsBank.filter(q => q.category === 'asbab');
-    for (let i = 0; i < 30; i++) {
-        const q = randomizeQuestionOptions(asbabBase[i % asbabBase.length]);
-        grandPool.push({
-            ...q,
-            grandSection: 'asbab',
-            grandSectionLabel: 'أسباب النزول',
-            tag: 'الاختبار الجامع • أسباب النزول'
+    // كل سؤال من البنك يدخل مرة واحدة فقط (بلا تكرار)، والباقي حتى 600 يُكمَّل من المتشابهات الموثقة
+    const plan = getGrandPlan();
+    const addSection = (list, key, label) => {
+        list.forEach(item => {
+            const q = randomizeQuestionOptions(item);
+            grandPool.push({ ...q, grandSection: key, grandSectionLabel: label, tag: `الاختبار الجامع • ${label}` });
         });
-    }
-
-    const storiesBase = verifiedQuestionsBank.filter(q => q.category === 'stories');
-    for (let i = 0; i < 30; i++) {
-        const q = randomizeQuestionOptions(storiesBase[i % storiesBase.length]);
-        grandPool.push({
-            ...q,
-            grandSection: 'stories',
-            grandSectionLabel: 'قصص القرآن',
-            tag: 'الاختبار الجامع • قصص القرآن'
-        });
-    }
-
-    const tajweedBase = verifiedQuestionsBank.filter(q => q.category === 'tajweed');
-    for (let i = 0; i < 60; i++) {
-        const q = randomizeQuestionOptions(tajweedBase[i % tajweedBase.length]);
-        grandPool.push({
-            ...q,
-            grandSection: 'tajweed',
-            grandSectionLabel: 'أحكام التجويد',
-            tag: 'الاختبار الجامع • أحكام التجويد'
-        });
-    }
-
-    const meaningsBase = verifiedQuestionsBank.filter(q => q.category === 'meanings');
-    for (let i = 0; i < 50; i++) {
-        const q = randomizeQuestionOptions(meaningsBase[i % meaningsBase.length]);
-        grandPool.push({
-            ...q,
-            grandSection: 'meanings',
-            grandSectionLabel: 'معاني الكلمات',
-            tag: 'الاختبار الجامع • معاني الكلمات'
-        });
-    }
-
-    const parablesBase = verifiedQuestionsBank.filter(q => q.category === 'parables');
-    for (let i = 0; i < 30; i++) {
-        const q = randomizeQuestionOptions(parablesBase[i % parablesBase.length]);
-        grandPool.push({
-            ...q,
-            grandSection: 'parables',
-            grandSectionLabel: 'الأمثال القرآنية',
-            tag: 'الاختبار الجامع • الأمثال القرآنية'
-        });
-    }
-
-    const mutBase = verifiedQuestionsBank.filter(q => q.category === 'mutashabihat');
-    for (let i = 0; i < 55; i++) {
-        const q = randomizeQuestionOptions(mutBase[i % mutBase.length]);
-        grandPool.push({
-            ...q,
-            grandSection: 'mutashabihat',
-            grandSectionLabel: 'متشابهات القرآن',
-            tag: 'الاختبار الجامع • متشابهات القرآن'
-        });
-    }
+    };
+    const byCat = c => shuffleArray(verifiedQuestionsBank.filter(q => q.category === c));
+    addSection(byCat('asbab').slice(0, plan.asbab), 'asbab', 'أسباب النزول');
+    addSection(byCat('stories').slice(0, plan.stories), 'stories', 'قصص القرآن');
+    addSection(byCat('tajweed').slice(0, plan.tajweed), 'tajweed', 'أحكام التجويد');
+    addSection(pickSpreadByJuz(getVerifiedMeanings(), plan.meanings), 'meanings', 'معاني الكلمات');
+    addSection(byCat('parables').slice(0, plan.parables), 'parables', 'الأمثال القرآنية');
+    addSection(pickSpreadByJuz(getVerifiedMutashabihat(), plan.mutashabihat), 'mutashabihat', 'متشابهات القرآن');
 
     return shuffleArray(grandPool);
 }
 
 // ============================================================
-// أسئلة السور بحسب عدد الآيات (من نص المصحف: 12-quran-text.js)
-//  - الفاتحة + من الأعلى (87) إلى الناس (114): سؤال لكل آية
-//  - بقية السور (من البقرة إلى الطارق): سؤال لكل 5 آيات، والباقي الأقل من 5 يأخذ سؤالاً
+// أسئلة السور (الإصدار 1.4) — من نص المصحف: 12-quran-text.js
+//  - نوع السؤال واحد فقط: «أكمل الآيات»
+//  - جزء عمّ (من النبأ 78 إلى الناس 114): سؤال لكل 3 آيات
+//  - بقية السور: سؤال لكل 5 آيات، والباقي الأقل يأخذ سؤالاً
+//  - الخيارات كلها مقاطع قرآنية حقيقية مكتملة المعنى (تنتهي بنهاية آية أو تبدأ بعد علامة وقف)،
+//    والخيار الصحيح يتنقل بين المواضع الأربعة
 // ============================================================
-function isPerAyahSurah(s) {
-    return s.num === 1 || s.num >= 87;
+function getSurahBlockSize(s) {
+    return s.num >= 78 ? 3 : 5;
 }
 
 function getSurahQuestionCount(s) {
-    return isPerAyahSurah(s) ? s.ayahs : Math.ceil(s.ayahs / 5);
+    return Math.ceil(s.ayahs / getSurahBlockSize(s));
 }
 
 function hasQuranTextFor(s) {
@@ -400,10 +432,11 @@ function getSurahQuizSize(s) {
 }
 
 // تقسيم الآية إلى كلمات (وإلصاق علامات الوقف المنفصلة بالكلمة السابقة)
+const WAQF_RE = /^[ۖ-ۜ۞۩]+$/;
 function getAyahWords(text) {
     const words = [];
     String(text).split(/\s+/).filter(Boolean).forEach(tok => {
-        if (/^[ۖ-ۜ۞۩]+$/.test(tok)) {
+        if (WAQF_RE.test(tok)) {
             if (words.length) words[words.length - 1] += ' ' + tok;
         } else {
             words.push(tok);
@@ -412,100 +445,155 @@ function getAyahWords(text) {
     return words;
 }
 
-// آيات مرشحة لتكون خيارات خاطئة: من السورة نفسها أولاً ثم من السور المجاورة (كلها من نص المصحف)
-function collectCandidateAyahs(s, excludeNums) {
-    const out = [];
-    quranText[s.num].forEach((t, i) => {
-        if (!excludeNums.includes(i + 1)) out.push(getAyahWords(t));
-    });
-    for (let d = 1; new Set(out.map(w => w.join(' '))).size < 40 && d <= 8; d++) {
-        [s.num - d, s.num + d].forEach(num => {
-            if (quranText[num]) quranText[num].forEach(t => out.push(getAyahWords(t)));
+// تطبيع لمقارنة النصوص (بلا تشكيل ولا علامات)
+function normQ(t) {
+    return String(t).replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, '')
+        .replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+        .replace(/[^ء-ي ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const hasWaqf = w => /[ۖ-ۜ]/.test(w);
+
+// مخزن المقاطع القرآنية المكتملة: نهايات الآيات بعد علامة وقف، والآيات القصيرة كاملة، وما بين علامتي وقف
+let _phrasePool = null;
+function getPhrasePool() {
+    if (_phrasePool) return _phrasePool;
+    _phrasePool = [];
+    for (let sn = 1; sn <= 114; sn++) {
+        (quranText[sn] || []).forEach((t, i) => {
+            const w = getAyahWords(t);
+            const cuts = [0];
+            w.forEach((x, k) => { if (hasWaqf(x) && k < w.length - 1) cuts.push(k + 1); });
+            cuts.push(w.length);
+            for (let c = 0; c < cuts.length - 1; c++) {
+                const seg = w.slice(cuts[c], cuts[c + 1]);
+                if (seg.length >= 2 && seg.length <= 9) {
+                    const txt = seg.join(' ').replace(/\s*[ۖ-ۜ]\s*$/, '');
+                    _phrasePool.push({ s: sn, a: i + 1, n: seg.length, txt, key: normQ(txt), rhyme: normQ(seg[seg.length - 1]).slice(-1), atEnd: cuts[c + 1] === w.length });
+                }
+            }
         });
     }
-    return out.filter(w => w.length >= 2);
+    return _phrasePool;
 }
 
-function pickByClosestLength(cands, targetLen, mapFn, forbidden, need) {
-    // إزالة المكرر أولاً (بعض السور فيها آيات متطابقة كالرحمن والمرسلات)
-    const seen = new Set(forbidden);
-    const uniq = [];
-    shuffleArray(cands).forEach(w => {
-        const txt = mapFn(w);
-        if (!seen.has(txt)) { seen.add(txt); uniq.push({ w, txt }); }
+// اختيار 3 خيارات خاطئة لها معنى: مقاطع قرآنية حقيقية قريبة الطول، من السورة نفسها وما جاورها أولاً، وبالفاصلة نفسها إن أمكن
+let _phraseByLen = null;
+function pickPhraseDistractors(s, answerTxt, nWords, atEnd, excludeKeys) {
+    if (!_phraseByLen) {
+        _phraseByLen = {};
+        getPhrasePool().forEach(p => { (_phraseByLen[p.n] = _phraseByLen[p.n] || []).push(p); });
+    }
+    const pool = [];
+    for (let L = nWords - 2; L <= nWords + 2; L++) if (_phraseByLen[L]) pool.push(..._phraseByLen[L]);
+    const ak = normQ(answerTxt);
+    const rhyme = ak.slice(-1);
+    const bad = new Set([ak, ...excludeKeys]);
+    const scored = [];
+    pool.forEach(p => {
+        if (bad.has(p.key) || ak.includes(p.key) || p.key.includes(ak)) return;
+        const lenDiff = Math.abs(p.n - nWords);
+        if (lenDiff > 2) return;
+        const dist = Math.abs(p.s - s.num);
+        let score = lenDiff * 3 + Math.min(dist, 20) * 0.6;
+        if (p.rhyme !== rhyme) score += 4;
+        if (atEnd && !p.atEnd) score += 3;
+        scored.push({ p, score: score + Math.random() * 2.5 });
     });
-    uniq.sort((a, b) => Math.abs(a.w.length - targetLen) - Math.abs(b.w.length - targetLen));
-    return shuffleArray(uniq.slice(0, 14)).slice(0, need).map(x => x.txt);
+    scored.sort((x, y) => x.score - y.score);
+    const out = [];
+    const seen = new Set();
+    for (const x of scored) {
+        if (out.length === 3) break;
+        if (seen.has(x.p.key)) continue;
+        seen.add(x.p.key);
+        out.push(x.p.txt);
+    }
+    return out;
 }
 
-function makeAyahQuestion(s, n, st, en) {
-    const text = quranText[s.num][n - 1];
-    const words = getAyahWords(text);
+// بناء سؤال «أكمل الآيات» من الآية n (وقد يستعين بالآية التي تليها إن كانت الآية قصيرة)
+function makeAyahQuestion(s, n, st, en, lo = 1, hi = s.ayahs) {
+    const ayahs = quranText[s.num];
+    const words = getAyahWords(ayahs[n - 1]);
     const range = st === en ? `الآية ${st}` : `الآيات ${st}–${en}`;
     const base = {
         category: 'ayahs', surah: s.num, juz: s.juz,
-        tag: `إكمال الآيات • سورة ${s.name} • ${range}`,
-        explanation: `الآية رقم (${n}) من سورة ${s.name}: ﴿ ${text} ﴾.`
+        tag: `أكمل الآيات • سورة ${s.name} • ${range}`
     };
+    let prompt, answer, ansAyah = n, atEnd = true, nAns;
 
-    if (words.length >= 5) {
-        // أكمل الآية
-        const split = Math.min(Math.max(3, Math.ceil(words.length / 2)), words.length - 2);
-        const start = Math.max(0, split - 12);
-        const ansWords = words.slice(split, split + 8);
-        const suffix = split + 8 < words.length ? ' …' : '';
-        const answer = ansWords.join(' ') + suffix;
-        const prompt = (start > 0 ? '… ' : '') + words.slice(start, split).join(' ');
-        // لو تكرر نفس المطلع في آية أخرى من السورة نضيف رقم الآية لإزالة اللبس
-        const promptKey = words.slice(start, split).join(' ');
-        const ambiguous = quranText[s.num].some((t, i) => i !== n - 1 && getAyahWords(t).slice(start, split).join(' ') === promptKey);
-        const distractors = pickByClosestLength(
-            collectCandidateAyahs(s, [n]), words.length,
-            w => w.slice(-ansWords.length).join(' ') + suffix, [answer], 3
-        );
-        if (distractors.length === 3) {
-            return randomizeQuestionOptions({
-                ...base,
-                question: `أكمل قوله تعالى في سورة ${s.name}${ambiguous ? ` (الآية رقم ${n})` : ''}:`,
-                verse: `﴿ ${prompt} ... ﴾`,
-                options: [answer, ...distractors], answer: 0
-            });
+    if (words.length >= 4) {
+        // داخل الآية: الجواب يبدأ بعد علامة وقف إن وُجدت، وإلا آخر 2–7 كلمات من الآية
+        // نختار موضع القطع بحيث يبدأ الجواب بداية طبيعية: بعد علامة وقف، أو بحرف عطف، ولا ينتهي المطلع بحرف جر أو أداة
+        const STOP = new Set(['من', 'في', 'علي', 'الي', 'عن', 'ما', 'لا', 'ان', 'الذي', 'الذين', 'التي', 'يا', 'قد', 'لم', 'لن', 'ثم', 'او', 'ام', 'بل', 'اذا', 'اذ', 'كما', 'حتي', 'لما', 'ولا', 'وما', 'فلا', 'ومن', 'فمن', 'لمن', 'بما', 'مما', 'عما', 'لقد', 'وان', 'فان', 'كان', 'ذلك', 'هو', 'هم', 'قال', 'قالوا']);
+        const START_OK = new Set(['اذ', 'اذا', 'ان', 'الا', 'ثم', 'حتي', 'كما', 'لعلكم', 'لعلهم', 'لكن', 'بل', 'قل', 'قال', 'قالوا', 'اولئك', 'ذلك', 'كذلك', 'لهم', 'لكم']);
+        let split = -1, best = 1e9;
+        for (let k = 1; k <= words.length - 2; k++) {
+            const rem = words.length - k;
+            if (rem > 8) continue;
+            const lastPrompt = normQ(words[k - 1]);
+            const firstAns = normQ(words[k]);
+            let sc = Math.abs(rem - 4) * 0.7;
+            if (hasWaqf(words[k - 1])) sc -= 10;
+            if (/^[وف]/.test(firstAns) && firstAns.length > 2) sc -= 6;
+            if (START_OK.has(firstAns)) sc -= 5;
+            if (STOP.has(lastPrompt)) sc += 20;
+            if (k < 3) sc += 4;
+            if (sc < best) { best = sc; split = k; }
         }
+        if (split < 0) split = Math.max(Math.ceil(words.length / 2), words.length - 7);
+        const ans = words.slice(split);
+        const pre = words.slice(Math.max(0, split - 12), split);
+        prompt = (split > 12 ? '… ' : '') + pre.join(' ').replace(/\s*[ۖ-ۜ]\s*$/, '');
+        answer = ans.join(' ');
+        nAns = ans.length;
+    } else {
+        // آية قصيرة: نعرضها ونسأل عن الآية التي تليها (أو نعرض السابقة ونسأل عنها)
+        const nextOk = n + 1 <= Math.min(ayahs.length, hi) && getAyahWords(ayahs[n]).length <= 9;
+        if (nextOk) {
+            ansAyah = n + 1;
+            prompt = words.join(' ');
+            answer = getAyahWords(ayahs[n]).join(' ');
+        } else if (n - 1 >= Math.max(1, lo) && words.length >= 2) {
+            prompt = getAyahWords(ayahs[n - 2]).slice(-10).join(' ');
+            answer = words.join(' ');
+        } else {
+            return null;
+        }
+        nAns = getAyahWords(answer).length;
+        if (nAns < 2) return null;
     }
 
-    if (n > 1) {
-        // ما الآية التي تلي؟
-        const prevWords = getAyahWords(quranText[s.num][n - 2]);
-        const prevShown = (prevWords.length > 20 ? '… ' : '') + prevWords.slice(-20).join(' ');
-        const full = words.join(' ');
-        const distractors = pickByClosestLength(
-            collectCandidateAyahs(s, [n, n - 1]), words.length, w => w.join(' '), [full], 3
-        );
-        const prevText = quranText[s.num][n - 2];
-        const ambiguousNext = quranText[s.num].filter(x => x === prevText).length > 1;
-        return randomizeQuestionOptions({
-            ...base,
-            question: `ما الآية التي تأتي بعد قوله تعالى في سورة ${s.name}${ambiguousNext ? ` (الآية رقم ${n})` : ''}؟`,
-            verse: `﴿ ${prevShown} ﴾`,
-            options: [full, ...distractors], answer: 0
-        });
-    }
-
-    // أول آية في السورة
-    const full = words.join(' ');
-    const distractors = pickByClosestLength(
-        collectCandidateAyahs(s, [n]), words.length, w => w.join(' '), [full], 3
-    );
-    return randomizeQuestionOptions({
+    const promptKey = normQ(prompt.replace('…', ''));
+    // إذا تكرر المطلع في موضع آخر من السورة نذكر رقم الآية حتى لا يصح خيار آخر
+    const ambiguous = ayahs.some((t, i) => i !== n - 1 && normQ(t).includes(promptKey));
+    const distractors = pickPhraseDistractors(s, answer, nAns, atEnd, []);
+    if (distractors.length < 3) return null;
+    return {
         ...base,
-        question: `ما أول آية في سورة ${s.name}؟`,
-        verse: `﴿ سُورَةُ ${s.name} ﴾`,
-        options: [full, ...distractors], answer: 0
+        question: `أكمل الآيات من سورة ${s.name}${ambiguous ? ` (الآية ${n})` : ''}:`,
+        verse: `﴿ ${prompt} ... ﴾`,
+        options: [answer, ...distractors], answer: 0,
+        explanation: `الآية رقم (${ansAyah}) من سورة ${s.name}: ﴿ ${ayahs[ansAyah - 1]} ﴾.`
+    };
+}
+
+// توزيع موضع الإجابة الصحيحة على الخيارات الأربعة بالتساوي تقريباً
+function balanceAnswerPositions(qs) {
+    let cycle = [];
+    return qs.map(q => {
+        if (!q || !q.options) return q;
+        const correct = q.options[q.answer];
+        const others = shuffleArray(q.options.filter((_, i) => i !== q.answer));
+        if (!cycle.length) cycle = shuffleArray([0, 1, 2, 3].slice(0, q.options.length));
+        const pos = Math.min(cycle.pop(), others.length);
+        const opts = [...others.slice(0, pos), correct, ...others.slice(pos)];
+        return { ...q, options: opts, answer: pos };
     });
 }
 
 function buildSurahBlockQuestions(s, count) {
-    const size = isPerAyahSurah(s) ? 1 : 5;
+    const size = getSurahBlockSize(s);
     const blocks = [];
     for (let st = 1; st <= s.ayahs; st += size) blocks.push([st, Math.min(st + size - 1, s.ayahs)]);
 
@@ -515,20 +603,24 @@ function buildSurahBlockQuestions(s, count) {
     }
 
     const used = new Set();
-    return chosen.map(([st, en]) => pickBlockQuestion(s, st, en, used));
+    return balanceAnswerPositions(chosen.map(([st, en]) => pickBlockQuestion(s, st, en, used)).filter(Boolean));
 }
 
 // سؤال واحد لمقطع الآيات من st إلى en، مع تجنب تكرار نفس السؤال
-function pickBlockQuestion(s, st, en, used) {
+function pickBlockQuestion(s, st, en, used, lo = 1, hi = s.ayahs) {
     const nums = shuffleArray(Array.from({ length: en - st + 1 }, (_, i) => st + i));
+    // نجرب أولاً آيات المقطع، ثم ما جاوره من السورة إذا كانت آيات المقطع قصيرة جداً
+    for (let d = 1; d <= 3; d++) { if (st - d >= lo) nums.push(st - d); if (en + d <= hi) nums.push(en + d); }
     let first = null, result = null;
     for (const n of nums) {
-        const cand = makeAyahQuestion(s, n, st, en);
+        const cand = makeAyahQuestion(s, n, st, en, lo, hi);
+        if (!cand) continue;
         const key = cand.question + '|' + cand.verse;
         if (!first) first = cand;
         if (!used.has(key)) { result = cand; break; }
     }
     result = result || first;
+    if (!result) return null;
     used.add(result.question + '|' + result.verse);
     return result;
 }
@@ -566,35 +658,48 @@ function getJuzRanges(juzNum) {
 }
 
 // مقاطع داخل الجزء (الأصل 5 آيات، ويصغر المقطع في الأجزاء القصيرة ليكفي عدد الأسئلة المطلوب)
-function getJuzUnits(juzNum, size = 5) {
+// مقاطع الجزء بحسب قاعدة السور نفسها: 3 آيات في جزء عمّ، و5 آيات في غيره
+function getJuzUnits(juzNum) {
     const units = [];
     getJuzRanges(juzNum).forEach(r => {
+        const size = getSurahBlockSize(r.s);
         for (let st = r.from; st <= r.to; st += size) {
-            units.push({ s: r.s, st, en: Math.min(st + size - 1, r.to) });
+            units.push({ s: r.s, st, en: Math.min(st + size - 1, r.to), lo: r.from, hi: r.to });
         }
     });
     return units;
 }
 
+// أسئلة الجزء: عدد ثابت، مأخوذ من مقاطع القاعدة نفسها، موزع على الجزء كله
 function buildJuzRangeQuestions(juzNum, count) {
-    const totalAyahs = getJuzRanges(juzNum).reduce((sum, r) => sum + (r.to - r.from + 1), 0);
-    const units = getJuzUnits(juzNum, Math.max(1, Math.min(5, Math.floor(totalAyahs / count))));
-    const k = Math.min(count, units.length);
+    const units = getJuzUnits(juzNum);
+    let picks = [];
+    if (count <= units.length) {
+        // نقسم الجزء إلى شرائح متساوية ونأخذ مقطعاً عشوائياً من كل شريحة: تغطية كاملة وتنوّع في كل مرة
+        for (let i = 0; i < count; i++) {
+            const lo = Math.floor(i * units.length / count);
+            const hi = Math.max(lo + 1, Math.floor((i + 1) * units.length / count));
+            picks.push(units[lo + Math.floor(Math.random() * (hi - lo))]);
+        }
+    } else {
+        // الجزء أقصر من العدد المطلوب: كل مقطع مرة، ثم سؤال ثانٍ (من آية أخرى) من مقاطع مختارة
+        picks = [...units];
+        let extra = shuffleArray(units);
+        while (picks.length < count) {
+            if (!extra.length) extra = shuffleArray(units);
+            picks.push(extra.pop());
+        }
+    }
     const used = new Set();
     const out = [];
-    for (let i = 0; i < k; i++) {
-        // نقسم الجزء إلى k شرائح متساوية ونأخذ مقطعاً عشوائياً من كل شريحة: تغطية كاملة وتنوّع في كل مرة
-        const lo = Math.floor(i * units.length / k);
-        const hi = Math.max(lo + 1, Math.floor((i + 1) * units.length / k));
-        const u = units[lo + Math.floor(Math.random() * (hi - lo))];
-        const q = pickBlockQuestion(u.s, u.st, u.en, used);
+    picks.forEach(u => {
+        const q = pickBlockQuestion(u.s, u.st, u.en, used, u.lo, u.hi);
         const range = u.st === u.en ? `الآية ${u.st}` : `الآيات ${u.st}–${u.en}`;
-        out.push({ ...q, juz: juzNum, tag: `الجزء ${juzNum} • سورة ${u.s.name} • ${range}` });
-    }
-    return shuffleArray(out);
+        if (q) out.push({ ...q, juz: juzNum, tag: `الجزء ${juzNum} • سورة ${u.s.name} • ${range}` });
+    });
+    return balanceAnswerPositions(shuffleArray(out));
 }
 
-// المرحلة التراكمية: نوزّع عدد الأسئلة بالتساوي على أجزائها، ولكل جزء أسئلته من آياته فقط
 function buildCumulativeRangeQuestions(levelObj) {
     const total = levelObj.qCount;
     const list = levelObj.juzList;
@@ -606,4 +711,10 @@ function buildCumulativeRangeQuestions(levelObj) {
         buildJuzRangeQuestions(j, alloc[i]).forEach(q => pool.push({ ...q, tag: `${levelObj.title} • الجزء ${j}` }));
     });
     return shuffleArray(pool).slice(0, total);
+}
+
+
+// يأخذ حتى n سؤالاً مختلفاً من القائمة بلا تكرار، ويخلط خياراتها
+function takeUnique(list, n) {
+    return shuffleArray(list).slice(0, n).map(q => randomizeQuestionOptions(q));
 }

@@ -30,7 +30,7 @@ document.querySelectorAll('.time-btn').forEach(btn => {
 
 function toggleSound() {
     soundEnabled = !soundEnabled;
-    document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+    setIcon(document.getElementById('soundIcon'), soundEnabled ? 'sound' : 'mute');
     document.getElementById('soundText').textContent = soundEnabled ? 'الصوت مفعل' : 'الصوت مكتوم';
 }
 
@@ -56,6 +56,51 @@ function playTone(type) {
         setTimeout(() => {
             try { synth.dispose(); } catch (err) {}
         }, 1000);
+    } catch (e) {}
+}
+
+// جرس التنبيه في آخر 5 ثوانٍ من وقت السؤال (صوت عالٍ جداً + اهتزاز في الجوال)
+// يُبنى بـ Web Audio مباشرة فلا يعتمد على أي مكتبة خارجية
+let mhAudioCtx = null;
+function getAudioCtx() {
+    try {
+        if (!mhAudioCtx) mhAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (mhAudioCtx.state === 'suspended') mhAudioCtx.resume();
+    } catch (e) { mhAudioCtx = null; }
+    return mhAudioCtx;
+}
+// فتح الصوت عند أول لمسة (المتصفحات تمنع الصوت قبل تفاعل المستخدم)
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => getAudioCtx(), { once: true, passive: true }));
+
+function playWarningBell(secondsLeft) {
+    if (!soundEnabled) return;
+    try { if (navigator.vibrate) navigator.vibrate(secondsLeft <= 1 ? [250, 80, 250] : 180); } catch (e) {}
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+        const now = ctx.currentTime + 0.01;
+        // ضاغط + تكبير ليصل الصوت لأعلى مستوى ممكن دون تشويش
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -6; comp.knee.value = 0; comp.ratio.value = 20; comp.attack.value = 0.001; comp.release.value = 0.1;
+        const master = ctx.createGain();
+        master.gain.value = 1.0;
+        master.connect(comp); comp.connect(ctx.destination);
+        const base = secondsLeft <= 1 ? 1568 : (secondsLeft <= 3 ? 1318 : 1175); // يرتفع الجرس كلما اقترب الوقت من النهاية
+        const strikes = secondsLeft <= 2 ? 2 : 1;
+        for (let k = 0; k < strikes; k++) {
+            const t0 = now + k * 0.22;
+            [[1, 1.0, 'triangle'], [2.76, 0.55, 'sine'], [5.4, 0.3, 'sine'], [0.5, 0.45, 'square']].forEach(([mult, amp, type]) => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(base * mult, t0);
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.exponentialRampToValueAtTime(amp, t0 + 0.005);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
+                o.connect(g); g.connect(master);
+                o.start(t0); o.stop(t0 + 0.75);
+            });
+        }
     } catch (e) {}
 }
 

@@ -1,4 +1,6 @@
 // 9. شاشة النتائج والشهادات
+// نسبة النجاح التي تُستحق بها شهادة الشكر والتقدير (وما دونها شهادة مشاركة)
+const PASS_PERCENT = 60;
 function showResults() {
     stopTimer();
     playTone('finish');
@@ -7,24 +9,45 @@ function showResults() {
 
     const total = currentQuizQuestions.length || 1;
     const percent = Math.round((score / total) * 100);
-    let rank = 'جيد';
-    let badge = '🌟';
-    if (percent >= 90) { rank = 'ممتاز جداً'; badge = '🏆'; }
-    else if (percent >= 80) { rank = 'ممتاز'; badge = '🥇'; }
-    else if (percent >= 65) { rank = 'جيد جداً'; badge = '🎖️'; }
+    const passed = percent >= PASS_PERCENT;
+    // سلّم التقدير المعتمد: ممتاز 90 فأعلى، جيد جداً 80، جيد 70، مقبول 60، وما دونها يحتاج إلى مراجعة
+    let rank = 'يحتاج إلى مراجعة';
+    let badge = 'seedling';
+    if (percent >= 90) { rank = 'ممتاز'; badge = 'trophy'; }
+    else if (percent >= 80) { rank = 'جيد جداً'; badge = 'medal'; }
+    else if (percent >= 70) { rank = 'جيد'; badge = 'award'; }
+    else if (percent >= 60) { rank = 'مقبول'; badge = 'star'; }
 
-    document.getElementById('resultBadgeIcon').textContent = badge;
+    setIcon(document.getElementById('resultBadgeIcon'), badge);
     document.getElementById('resultTitle').textContent = `أتممت: ${currentQuizTitle}`;
-    document.getElementById('finalScoreText').textContent = `${score} / ${total}`;
+    document.getElementById('finalScoreText').textContent = `${score} من ${total}`;
     document.getElementById('finalPercentText').textContent = `${percent}%`;
     document.getElementById('finalRankText').textContent = rank;
+    document.getElementById('resultSubtitle').textContent = passed
+        ? 'أحسنت! اجتزت الاختبار، وهذه حصيلة إجاباتك:'
+        : `لم تبلغ نسبة النجاح (${PASS_PERCENT}٪) بعد، وهذه حصيلة إجاباتك؛ راجع ثم أعد المحاولة:`;
+    document.getElementById('thanksHead').textContent = passed ? 'كلمة شكر وتهنئة من المصمم:' : 'كلمة تشجيع من المصمم:';
+    document.getElementById('thanksText').textContent = passed
+        ? 'مباركٌ لك اجتياز هذا الاختبار القرآني! نشكرك على حرصك واجتهادك في مدارسة كتاب الله تعالى، ونسأل الله أن يجعله شفيعاً لك يوم القيامة. يمكنك الآن معاينة شهادتك أدناه وكتابة اسمك وتحميلها أو طباعتها.'
+        : `بارك الله في حرصك على مدارسة كتاب الله تعالى. نسبة النجاح في المنصة ${PASS_PERCENT}٪، فراجع الأسئلة التي أخطأت فيها في قائمة المراجعة أدناه، ثم أعد الاختبار، وستنال شهادة الشكر والتقدير بإذن الله. ولك الآن شهادة مشاركة.`;
+    document.getElementById('certBoxHead').textContent = passed ? 'شهادة الشكر والتقدير الفورية:' : 'شهادة المشاركة:';
+    document.getElementById('certTitleDisplay').textContent = passed ? 'شهادة شكر وتقدير' : 'شهادة مشاركة';
 
-    const nowStr = new Date().toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+    // التاريخ بالتقويمين: الهجري (أم القرى) والميلادي
+    const d = new Date();
+    let nowStr;
+    try {
+        const hijri = d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*هـ$/, '');
+        const greg = d.toLocaleDateString('ar-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+        nowStr = `${hijri}هـ، الموافق ${greg}م`;
+    } catch (e) {
+        nowStr = d.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
     document.getElementById('certDateDisplay').textContent = nowStr;
     document.getElementById('achCertDateDisplay').textContent = nowStr;
 
     const achWrapper = document.getElementById('achievementCertificateWrapper');
-    if (lastQuizConfig && lastQuizConfig.type === 'special' && lastQuizConfig.specialKey === 'grand_all') {
+    if (passed && lastQuizConfig && lastQuizConfig.type === 'special' && lastQuizConfig.specialKey === 'grand_all') {
         achWrapper.classList.remove('hidden');
         renderGrandBreakdownCertificate();
     } else {
@@ -50,7 +73,7 @@ function showResults() {
         (lastQuizConfig.type === 'surah' && lastQuizConfig.surahNum < 114) ||
         (lastQuizConfig.type === 'cumulative' && lastQuizConfig.levelId < cumulativeLevels.length)
     ));
-    nextBtn.classList.toggle('hidden', !canGoNext);
+    nextBtn.classList.toggle('hidden', !canGoNext || !passed);
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -89,8 +112,9 @@ function updateLiveCertificate() {
 
     document.getElementById('certStudentNameDisplay').textContent = displayName;
     document.getElementById('achCertStudentNameDisplay').textContent = displayName;
-    document.getElementById('certDetailsDisplay').textContent =
-        `وذلك لاجتيازه بنجاح اختبار «${currentQuizTitle}» وحصوله على درجة (${score} من ${total}) بنسبة (${percent}%). سائلين الله أن ينفعه بما علمه ويزيده علماً وهدى.`;
+    document.getElementById('certDetailsDisplay').textContent = percent >= PASS_PERCENT
+        ? `وذلك لاجتيازه بنجاح اختبار «${currentQuizTitle}» وحصوله على درجة (${score} من ${total}) بنسبة (${percent}٪). سائلين الله أن ينفعه بما علّمه ويزيده علماً وهدى.`
+        : `وذلك لمشاركته في اختبار «${currentQuizTitle}» وحصوله على درجة (${score} من ${total}) بنسبة (${percent}٪)، سائلين الله أن يوفقه لمواصلة المراجعة وبلوغ درجة النجاح.`;
 }
 
 function restartSameSettings() {

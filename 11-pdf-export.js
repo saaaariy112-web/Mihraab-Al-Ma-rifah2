@@ -43,8 +43,10 @@ function buildQuestionsSheetElement(title, questions) {
             <div style="margin-bottom: 14px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; page-break-inside: avoid;">
                 <div style="font-weight: 800; font-size: 14px; margin-bottom: 6px;">${i + 1}. ${q.question}</div>
                 ${q.verse ? `<div style="font-family: 'Amiri', serif; font-size: 16px; color: #065f46; margin-bottom: 6px;">${q.verse}</div>` : ''}
+                ${q.sheetNotes ? q.sheetNotes.map(t => `<div style="font-size: 12px; color: #334155; margin-top: 4px;">${t}</div>`).join('') : `
                 <div style="font-size: 12px; color: #334155;">الخيارات: ${q.options.join(' — ')}</div>
                 <div style="font-size: 12px; color: #047857; font-weight: bold; margin-top: 6px;">الإجابة الصحيحة: ${q.options[q.answer]}</div>
+                ${q.source && q.explanation ? `<div style="font-size: 11px; color: #7f5a1c; margin-top: 4px;">${q.explanation}</div>` : ''}`}
             </div>
         `).join('')}
     `;
@@ -75,7 +77,7 @@ function downloadCumulativePDF(levelId) {
     exportHtmlElementToPDF(buildQuestionsSheetElement(`${lvl.title} — نموذج أسئلة`, qs), `cumulative-${levelId}.pdf`);
 }
 
-function downloadSectionPDF(sectionKey) {
+function downloadSectionPDF(sectionKey, juzNum = null) {
     let title = 'نماذج أسئلة مِحراب المعرفة';
     let qs = [];
     if (sectionKey === 'surah_all') {
@@ -85,17 +87,29 @@ function downloadSectionPDF(sectionKey) {
         title = 'نموذج أسئلة الأجزاء القرآنية';
         qs = buildJuzQuestions(1, 15);
     } else if (sectionKey === 'asbab_all') {
-        title = 'أسئلة أسباب النزول (الإمام الواحدي)';
+        title = 'أسئلة أسباب النزول (روايات الصحيحين)';
         qs = verifiedQuestionsBank.filter(q => q.category === 'asbab');
     } else if (sectionKey === 'tajweed_all') {
         title = 'أسئلة أحكام التجويد';
         qs = verifiedQuestionsBank.filter(q => q.category === 'tajweed');
     } else if (sectionKey === 'mutashabihat_all') {
-        title = 'أسئلة متشابهات القرآن الكريم';
-        qs = verifiedQuestionsBank.filter(q => q.category === 'mutashabihat');
+        if (juzNum) {
+            const j = juzData.find(x => x.num === juzNum) || {};
+            title = `أسئلة متشابهات القرآن الكريم — ${j.name || 'الجزء ' + juzNum}`;
+            qs = getVerifiedMutashabihat().filter(q => q.juz === juzNum);
+        } else {
+            title = 'نماذج من أسئلة متشابهات القرآن الكريم (من الأجزاء الثلاثين)';
+            qs = pickSpreadByJuz(getVerifiedMutashabihat(), 60).sort((a, b) => a.juz - b.juz);
+        }
     } else if (sectionKey === 'meanings') {
-        title = 'أسئلة معاني كلمات القرآن الكريم';
-        qs = verifiedQuestionsBank.filter(q => q.category === 'meanings');
+        if (juzNum) {
+            const j = juzData.find(x => x.num === juzNum) || {};
+            title = `أسئلة معاني كلمات القرآن الكريم — ${j.name || 'الجزء ' + juzNum}`;
+            qs = getVerifiedMeanings().filter(q => q.juz === juzNum);
+        } else {
+            title = 'أسئلة معاني كلمات القرآن الكريم (مرتبة بحسب الأجزاء)';
+            qs = getVerifiedMeanings().slice().sort((a, b) => a.juz - b.juz);
+        }
     } else if (sectionKey === 'parables') {
         title = 'أسئلة الأمثال في القرآن الكريم';
         qs = verifiedQuestionsBank.filter(q => q.category === 'parables');
@@ -107,14 +121,16 @@ function downloadSectionPDF(sectionKey) {
         qs = getAllHidayatEntries().map(h => ({
             question: `الجزء ${h.juz} • سورة ${h.surahName} (${h.ayahNum}) — ${h.topic}: ${(h.hidayatList || []).join(' | ')}`,
             verse: h.verse,
-            options: [`التطبيق العملي: ${h.application}`, `المصدر: ${h.source}`, '—', '—'],
-            answer: 0
+            options: [''],
+            answer: 0,
+            sheetNotes: [h.application ? `التطبيق العملي: ${h.application}` : '', `المصدر: ${h.source}`].filter(Boolean)
         }));
     } else if (sectionKey === 'grand_all') {
         title = 'نموذج الاختبار الجامع الشامل لكل القرآن الكريم (600 سؤال)';
         qs = buildGrandAllQuestions();
     }
-    exportHtmlElementToPDF(buildQuestionsSheetElement(title, qs), `mihrab-${sectionKey}.pdf`);
+    if (!qs.length) { showToast('لا توجد بعدُ أسئلة موثقة لهذا الجزء', '📝', 3500); return; }
+    exportHtmlElementToPDF(buildQuestionsSheetElement(title, qs), `mihrab-${sectionKey}${juzNum ? '-juz' + juzNum : ''}.pdf`);
 }
 
 function downloadCertificatePDF() {

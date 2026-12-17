@@ -46,6 +46,9 @@
 <script src="03-data-questions-bank.js"></script>
 <script src="04-data-hidayat.js"></script>
 <script src="12-quran-text.js"></script>
+<script src="13-data-mutashabihat.js"></script>
+<script src="14-data-meanings.js"></script>
+<script src="15-data-hidayat-book.js"></script>
 <script src="05-question-generators.js"></script>
 <script>
 (function () {
@@ -86,11 +89,11 @@
       return { ok: !miss.length && total === 6236, detail: miss.length ? 'سور ناقصة أو غير مطابقة: ' + first(miss) : `${total} آية في 114 سورة (المطلوب 6236)` };
     });
 
-    test('أسئلة السور حسب القاعدة (الناس→الأعلى سؤال لكل آية، والباقي لكل 5 آيات)', () => {
+    test('أسئلة السور حسب القاعدة (جزء عمّ سؤال لكل 3 آيات، والباقي لكل 5 آيات)', () => {
       if (!has('getSurahQuizSize') || !has('hasQuranTextFor')) return { ok: false, detail: 'ملف المولّد قديم: 05-question-generators.js لم يُحدَّث بعد' };
       const bad = [];
       allSurahs.forEach(s => {
-        const expect = (s.num === 1 || s.num >= 87) ? s.ayahs : Math.ceil(s.ayahs / 5);
+        const expect = Math.ceil(s.ayahs / (s.num >= 78 ? 3 : 5));
         const got = buildSurahDynamicQuestions(s, getSurahQuizSize(s)).length;
         if (getSurahQuizSize(s) !== expect || got !== expect) bad.push(`${s.name} (المطلوب ${expect}، الفعلي ${got})`);
       });
@@ -106,6 +109,18 @@
         });
       });
       return { ok: !bad.length, detail: bad.length ? 'مشكلة في: ' + first([...new Set(bad)]) : 'سليمة' };
+    });
+
+    test('أسئلة السور كلها «أكمل الآيات» والإجابة الصحيحة تتنقل بين الخيارات', () => {
+      const bad = []; const pos = [0, 0, 0, 0]; let n = 0;
+      allSurahs.forEach(s => {
+        buildSurahDynamicQuestions(s, getSurahQuizSize(s)).forEach(q => {
+          n++; pos[q.answer]++;
+          if (!/^أكمل الآيات/.test(q.question)) bad.push(s.name);
+        });
+      });
+      const minShare = Math.min(...pos) / n;
+      return { ok: !bad.length && minShare > 0.2, detail: bad.length ? 'نوع سؤال آخر في: ' + first([...new Set(bad)]) : `${n} سؤالاً • توزيع الإجابة الصحيحة على الخيارات: ${pos.join(' / ')}` };
     });
 
     test('اختبار الجزء يأخذ أسئلته من آيات الجزء نفسه', () => {
@@ -147,6 +162,60 @@
     test('الاختبار الجامع = 600 سؤال', () => {
       const n = buildGrandAllQuestions().length;
       return { ok: n === 600, detail: `العدد الفعلي ${n}` };
+    });
+
+    function refInJuz(ref, j) {
+      const [s, a] = String(ref).split('/')[0].split(':').map(Number);
+      return getJuzRanges(j).some(r => r.s.num === s && a >= r.from && a <= r.to);
+    }
+
+    test('معاني الكلمات: كل سؤال في جزئه الصحيح ودون تكرار', () => {
+      const bad = []; let total = 0; const empty = [];
+      for (let j = 1; j <= 30; j++) {
+        const qs = buildMeaningsForJuz(j, 100000);
+        total += qs.length;
+        if (!qs.length) empty.push(j);
+        const seen = new Set();
+        qs.forEach(q => {
+          if (q.juz !== j || (q.ref && !refInJuz(q.ref, j))) bad.push(`الجزء ${j}: سؤال من جزء آخر`);
+          const k = q.question + '|' + (q.verse || '');
+          if (seen.has(k)) bad.push(`الجزء ${j}: سؤال مكرر`); seen.add(k);
+          if (!q.options || q.options[q.answer] === undefined || new Set(q.options).size !== q.options.length) bad.push(`الجزء ${j}: خيارات غير سليمة`);
+        });
+      }
+      return { ok: !bad.length, detail: bad.length ? first([...new Set(bad)]) : `${total} سؤالاً موثقاً` + (empty.length ? ` • أجزاء بلا أسئلة بعد: ${empty.join('، ')}` : '') };
+    });
+
+    test('المتشابهات: كل سؤال في جزئه الصحيح ودون تكرار', () => {
+      const bad = []; let total = 0;
+      for (let j = 1; j <= 30; j++) {
+        const qs = buildMutashabihatForJuz(j, 100000);
+        total += qs.length;
+        if (!qs.length) bad.push(`الجزء ${j}: لا أسئلة`);
+        const seen = new Set();
+        qs.forEach(q => {
+          if (q.juz !== j || (q.ref && !refInJuz(q.ref, j))) bad.push(`الجزء ${j}: سؤال من جزء آخر`);
+          const k = q.question + '|' + q.options.join('|');
+          if (seen.has(k)) bad.push(`الجزء ${j}: سؤال مكرر`); seen.add(k);
+          if (q.options[q.answer] === undefined || new Set(q.options).size !== q.options.length) bad.push(`الجزء ${j}: خيارات غير سليمة`);
+        });
+      }
+      return { ok: !bad.length, detail: bad.length ? first([...new Set(bad)]) : `${total} سؤالاً موثقاً في الأجزاء الثلاثين` };
+    });
+
+    test('الهدايات: كل بطاقة في جزء آيتها، ولا استعارة بين الأجزاء', () => {
+      const bad = []; const per = {};
+      getAllHidayatEntries().forEach(e => {
+        const s = (allSurahs.find(x => x.name === e.surahName) || {}).num;
+        const a = parseInt(String(e.ayahNum), 10);
+        if (!s || !getJuzRanges(e.juz).some(r => r.s.num === s && a >= r.from && a <= r.to)) bad.push(`${e.surahName} (${e.ayahNum}) ليست في الجزء ${e.juz}`);
+        per[e.juz] = (per[e.juz] || 0) + 1;
+      });
+      for (let j = 1; j <= 30; j++) {
+        if (buildHidayatQuizQuestions(j).some(q => q.juz !== j)) bad.push(`اختبار الجزء ${j} فيه هدايات من جزء آخر`);
+      }
+      const empty = []; for (let j = 1; j <= 30; j++) if (!per[j]) empty.push(j);
+      return { ok: !bad.length, detail: bad.length ? first(bad) : `${getAllHidayatEntries().length} بطاقة` + (empty.length ? ` • أجزاء بلا هدايات بعد: ${empty.join('، ')}` : '') };
     });
 
     render();
