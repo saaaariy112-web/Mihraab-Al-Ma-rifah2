@@ -6,48 +6,100 @@ function getAllHidayatEntries() {
     return [...base, ...book].map((e, i) => ({ e, i })).sort((x, y) => (x.e.juz - y.e.juz) || (x.i - y.i)).map(x => x.e);
 }
 
-// توليد أسئلة الهدايات من كتاب «معالم التدبر: هدايات القرآن الكريم»
-function buildHidayatQuizQuestions(juzFilter = null) {
+// توليد أسئلة الهدايات (الإصدار 1.33): سؤال التحقق، وسؤال لكل كلمة من بيان الغريب، وسؤال لكل هداية في البطاقة.
+// المشتِّتات تُختار من بطاقات أخرى بأطوال قريبة من طول الإجابة الصحيحة حتى لا تُعرف الإجابة بطولها.
+function pickNearLength(pool, target, n) {
+    const L = target.length;
+    const ranked = shuffleArray(pool).sort((a, b) => Math.abs(a.length - L) - Math.abs(b.length - L));
+    return shuffleArray(ranked.slice(0, Math.max(n * 3, 6))).slice(0, n);
+}
+
+function hidayatRef(item) {
+    return `سورة ${item.surahName}، ${String(item.ayahNum).includes('-') ? 'الآيات' : 'الآية'} ${String(item.ayahNum).replace('-', '–')}`;
+}
+
+function buildHidayatQuestionPool(juzFilter = null) {
     const all = getAllHidayatEntries();
-    const source = juzFilter ? all.filter(item => item.juz === juzFilter) : all;
-    const list = source; // لا تُستعار هدايات جزء لجزء آخر
-    const questions = [];
-
+    const list = juzFilter ? all.filter(item => item.juz === juzFilter) : all; // لا تُستعار هدايات جزء لجزء آخر
+    const allGharib = all.flatMap(x => (x.gharib || []).map(g => ({ ...g, surah: x.surahName })));
+    const out = [];
     list.forEach(item => {
-        questions.push(randomizeQuestionOptions({
-            category: 'hidayat',
-            juz: item.juz,
-            tag: `${item.fromBook ? 'هدايات القرآن الكريم' : 'هدايات (إعداد المنصة)'} • الجزء ${item.juz} (سورة ${item.surahName})`,
-            question: item.checkQuestion,
-            verse: item.verse,
-            options: item.checkOptions,
-            answer: item.checkAnswer,
-            explanation: `${item.hidayatList[0]} — المصدر: ${item.source}.`
-        }));
-
-        if (item.gharib && item.gharib.length > 0) {
-            const targetWord = item.gharib[0];
-            const otherWords = all
-                .flatMap(x => x.gharib || [])
-                .filter(g => g.word !== targetWord.word)
-                .map(g => g.meaning);
-            const distractors = shuffleArray([...new Set(otherWords)]).slice(0, 3);
-            if (distractors.length === 3) {
-                questions.push(randomizeQuestionOptions({
-                    category: 'hidayat',
-                    juz: item.juz,
-                    tag: `${item.fromBook ? 'هدايات القرآن الكريم (بيان الغريب)' : 'بيان الغريب (إعداد المنصة)'} • سورة ${item.surahName}`,
-                    question: item.fromBook ? `ما معنى قوله تعالى: ﴿ ${targetWord.word} ﴾ في سورة ${item.surahName} كما ورد في كتاب «هدايات القرآن الكريم»؟` : `ما معنى قوله تعالى: ﴿ ${targetWord.word} ﴾ في سورة ${item.surahName}؟`,
-                    verse: item.verse,
-                    options: [targetWord.meaning, ...distractors],
-                    answer: 0,
-                    explanation: `${item.fromBook ? 'بيان الغريب في «هدايات القرآن الكريم» (ص ' + item.bookPage + ')' : 'بيان الغريب'}: (${targetWord.word}) معناها: ${targetWord.meaning}.`
-                }));
-            }
+        const src = item.source;
+        const label = item.fromBook ? 'هدايات القرآن الكريم' : 'هدايات (إعداد المنصة)';
+        // 1) سؤال التحقق من البطاقة
+        let checkOpts = item.checkOptions.slice(), checkAns = item.checkAnswer;
+        const correct = checkOpts[checkAns];
+        const longest = Math.max(...checkOpts.filter((_, j) => j !== checkAns).map(x => x.length));
+        if (correct.length > longest * 1.3 && /الهدايات/.test(item.checkQuestion)) {
+            // أسئلة «أي هذه الهدايات»: تُستبدل المشتتات بهدايات من أجزاء أخرى أقرب طولًا
+            const pool = all.filter(x => x.juz !== item.juz).flatMap(x => x.hidayatList);
+            checkOpts = [correct, ...pickNearLength(pool, correct, 3)]; checkAns = 0;
         }
+        out.push({ kind: 'check', q: randomizeQuestionOptions({
+            category: 'hidayat', juz: item.juz,
+            tag: `${label} • الجزء ${item.juz} (سورة ${item.surahName})`,
+            question: item.checkQuestion, verse: item.verse,
+            options: checkOpts, answer: checkAns,
+            explanation: `${item.hidayatList[0]} — المصدر: ${src}.`
+        }) });
+        // 2) بيان الغريب: سؤال لكل كلمة
+        const seen = new Set();
+        (item.gharib || []).forEach(g => {
+            if (!g.word || !g.meaning || seen.has(g.word)) return;
+            // لا يُسأل عن معاني الحروف المقطعة في أوائل السور؛ فالله أعلم بمراده بها
+            if (/^(الم|المص|الر|المر|كهيعص|طه|طسم|طس|يس|ص|حم|عسق|ق|ن)$/.test(g.word.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g, '').replace(/[ٱأإآ]/g, 'ا'))) return;
+            seen.add(g.word);
+            const pool = [...new Set(allGharib.filter(x => x.word !== g.word && x.meaning !== g.meaning).map(x => x.meaning))];
+            const distractors = pickNearLength(pool, g.meaning, 3);
+            if (distractors.length < 3) return;
+            out.push({ kind: 'gharib', q: randomizeQuestionOptions({
+                category: 'hidayat', juz: item.juz,
+                tag: `${item.fromBook ? 'هدايات القرآن الكريم (بيان الغريب)' : 'بيان الغريب (إعداد المنصة)'} • سورة ${item.surahName}`,
+                question: `ما معنى قوله تعالى: ﴿ ${g.word} ﴾ في ${hidayatRef(item)}${item.fromBook ? ' كما ورد في كتاب «هدايات القرآن الكريم»' : ''}؟`,
+                verse: item.verse,
+                options: [g.meaning, ...distractors], answer: 0,
+                explanation: `${item.fromBook ? 'بيان الغريب في «هدايات القرآن الكريم» (ص ' + item.bookPage + ')' : 'بيان الغريب'}: (${g.word}) معناها: ${g.meaning}`
+            }) });
+        });
+        // 3) نسبة الهداية إلى آيتها: سؤال لكل هداية لم تُستعمل في سؤال التحقق
+        item.hidayatList.forEach(h => {
+            if (h === correct) return;
+            const pool = all.filter(x => x.juz !== item.juz && x.surahName !== item.surahName).flatMap(x => x.hidayatList);
+            const distractors = pickNearLength(pool, h, 3);
+            if (distractors.length < 3) return;
+            out.push({ kind: 'hidaya', q: randomizeQuestionOptions({
+                category: 'hidayat', juz: item.juz,
+                tag: `${label} • الجزء ${item.juz} (سورة ${item.surahName})`,
+                question: `أيُّ هذه الهدايات من هدايات ${hidayatRef(item)}${item.fromBook ? ' كما في كتاب «هدايات القرآن الكريم»' : ''}؟`,
+                verse: item.verse,
+                options: [h, ...distractors], answer: 0,
+                explanation: `${h} — المصدر: ${src}.`
+            }) });
+        });
     });
+    return out;
+}
 
-    return shuffleArray(questions);
+// اختبار الجزء: حتى 15 سؤالًا موزعة بالتناوب على أنواع الأسئلة؛ والكل: سؤال من كل جزء
+function buildHidayatQuizQuestions(juzFilter = null, count = null) {
+    const pool = buildHidayatQuestionPool(juzFilter);
+    if (!juzFilter) {
+        const byJuz = {};
+        shuffleArray(pool).forEach(x => { (byJuz[x.q.juz] = byJuz[x.q.juz] || []).push(x.q); });
+        const picked = [];
+        Object.keys(byJuz).forEach(j => picked.push(byJuz[j][0]));
+        return shuffleArray(picked);
+    }
+    const max = count || 15;
+    const groups = { check: [], gharib: [], hidaya: [] };
+    shuffleArray(pool).forEach(x => groups[x.kind].push(x.q));
+    const order = ['check', 'hidaya', 'gharib'];
+    const out = [];
+    for (let i = 0; out.length < max && order.some(k => groups[k].length); i++) {
+        const k = order[i % 3];
+        if (groups[k].length) out.push(groups[k].shift());
+    }
+    return shuffleArray(out);
 }
 
 // 5. مولدات الأسئلة الديناميكية لبقية الأقسام
@@ -293,10 +345,11 @@ function getVerifiedMutashabihat() {
             ref: q.ref,
             tag: `متشابهات القرآن • الجزء ${q.juz} • ${label}`,
             question: q.question,
-            verse: `﴿ ${ayahTextForRef(q.ref, q.ctx)} ﴾`,
+            verse: '', // لا تُعرض الآية قبل الإجابة لأنها تكشف الجواب؛ تظهر في التعليق بعدها
             options: q.options,
             answer: q.answer,
-            explanation: `الصواب في ${label}: ${q.options[q.answer]}. وأما الصيغ الأخرى فمواضعها: ${others}.`
+            explanation: (q.explanation || `الصواب في ${label}: ${q.options[q.answer]}. وأما الصيغ الأخرى فمواضعها: ${others}.`) + (q.verse ? ` والآية: ${q.verse}` : ''),
+            source: MUTASHABIHAT_SOURCE
         };
     });
     _verifiedMutashabihatCache = [...bank, ...generated];
@@ -691,12 +744,25 @@ function buildJuzRangeQuestions(juzNum, count) {
         }
     }
     const used = new Set();
+    const seenKeys = new Set();
     const out = [];
-    picks.forEach(u => {
-        const q = pickBlockQuestion(u.s, u.st, u.en, used, u.lo, u.hi);
-        const range = u.st === u.en ? `الآية ${u.st}` : `الآيات ${u.st}–${u.en}`;
-        if (q) out.push({ ...q, juz: juzNum, tag: `الجزء ${juzNum} • سورة ${u.s.name} • ${range}` });
-    });
+    // الآيات المتطابقة لفظاً في مواضع مختلفة قد تُنتج السؤال نفسه مرتين؛ فنمنع تكرار السؤال ونعوّضه من مقطع آخر
+    const tryAdd = u => {
+        for (let t = 0; t < 3; t++) {
+            const q = pickBlockQuestion(u.s, u.st, u.en, used, u.lo, u.hi);
+            if (!q) return false;
+            const key = q.question + '|' + (q.verse || '') + '|' + q.options[q.answer];
+            if (seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            const range = u.st === u.en ? `الآية ${u.st}` : `الآيات ${u.st}–${u.en}`;
+            out.push({ ...q, juz: juzNum, tag: `الجزء ${juzNum} • سورة ${u.s.name} • ${range}` });
+            return true;
+        }
+        return false;
+    };
+    picks.forEach(u => tryAdd(u));
+    let spare = shuffleArray(units), guard = 0;
+    while (out.length < count && spare.length && guard++ < units.length * 2) tryAdd(spare.pop());
     return balanceAnswerPositions(shuffleArray(out));
 }
 

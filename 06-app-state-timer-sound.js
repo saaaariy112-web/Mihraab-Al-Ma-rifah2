@@ -105,7 +105,7 @@ function playWarningBell(secondsLeft) {
 }
 
 function hideAllScreens() {
-    const screens = ['startScreen', 'juzScreen', 'cumulativeScreen', 'asbabScreen', 'tajweedScreen', 'surahScreen', 'meaningsScreen', 'mutashabihatScreen', 'hidayatScreen', 'quizScreen', 'resultScreen'];
+    const screens = ['startScreen', 'juzScreen', 'cumulativeScreen', 'asbabScreen', 'storiesScreen', 'tajweedScreen', 'surahScreen', 'meaningsScreen', 'mutashabihatScreen', 'hidayatScreen', 'libraryScreen', 'quizScreen', 'resultScreen'];
     screens.forEach(id => document.getElementById(id).classList.add('hidden'));
     document.getElementById('headerHomeBtn').classList.remove('hidden');
     document.getElementById('headerHomeBtn').classList.add('flex');
@@ -114,6 +114,7 @@ function hideAllScreens() {
 function goHome() {
     stopTimer();
     if (autoNextTimeout) clearTimeout(autoNextTimeout);
+    if (typeof autoNextTick !== 'undefined' && autoNextTick) clearInterval(autoNextTick);
     hideAllScreens();
     document.getElementById('startScreen').classList.remove('hidden');
     document.getElementById('headerHomeBtn').classList.add('hidden');

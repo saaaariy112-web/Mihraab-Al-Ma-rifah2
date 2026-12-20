@@ -131,6 +131,7 @@ function restartSameSettings() {
     else if (lastQuizConfig.type === 'hidayat_all') startAllHidayatQuiz();
     else if (lastQuizConfig.type === 'cumulative') startCumulativeQuiz(lastQuizConfig.levelId);
     else if (lastQuizConfig.type === 'asbab') startAsbabQuiz(lastQuizConfig.levelId);
+    else if (lastQuizConfig.type === 'stories') startStoriesQuiz(lastQuizConfig.levelId);
     else if (lastQuizConfig.type === 'tajweed') startTajweedQuiz(lastQuizConfig.level);
     else if (lastQuizConfig.type === 'meanings_juz') startMeaningsJuzQuiz(lastQuizConfig.juzNum);
     else if (lastQuizConfig.type === 'mutashabihat_juz') startMutashabihatJuzQuiz(lastQuizConfig.juzNum);

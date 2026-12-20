@@ -2,6 +2,7 @@
 function launchQuiz(title, questions, config = null) {
     stopTimer();
     if (autoNextTimeout) clearTimeout(autoNextTimeout);
+    if (typeof autoNextTick !== 'undefined' && autoNextTick) clearInterval(autoNextTick);
     currentQuizTitle = title;
     currentQuizQuestions = questions;
     currentQuestionIndex = 0;
@@ -40,7 +41,7 @@ function renderQuestion() {
     const optionsContainer = document.getElementById('optionsContainer');
     optionsContainer.innerHTML = '';
     // خط المصحف للخيارات القرآنية فقط (أسئلة «أكمل الآيات»)، وخط واضح لبقية الأسئلة
-    optionsContainer.classList.toggle('mh-opts-quran', /^أكمل/.test(q.question || '') && !q.options.some(o => /[()]/.test(String(o))));
+    optionsContainer.classList.toggle('mh-opts-quran', (/^أكمل/.test(q.question || '') || q.category === 'mutashabihat') && !q.options.some(o => /[()]/.test(String(o))));
     q.options.forEach((opt, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -103,7 +104,7 @@ function handleTimeOut() {
     });
     playTone('wrong');
     highlightCorrectAndShowFeedback(false, 'انتهى الوقت المحدد للسؤال!', q.explanation, q.options);
-    scheduleNextQuestion();
+    scheduleNextQuestion(false);
 }
 
 function selectAnswer(selectedIdx, clickedBtn) {
@@ -133,7 +134,7 @@ function selectAnswer(selectedIdx, clickedBtn) {
     }
 
     highlightCorrectAndShowFeedback(isCorrect, isCorrect ? 'إجابة صحيحة وموفقة!' : 'إجابة غير صحيحة', q.explanation, q.options);
-    scheduleNextQuestion();
+    scheduleNextQuestion(isCorrect);
 }
 
 function highlightCorrectAndShowFeedback(isCorrect, title, explanation, optionsList) {
@@ -159,15 +160,40 @@ function highlightCorrectAndShowFeedback(isCorrect, title, explanation, optionsL
     document.getElementById('feedbackExplanation').textContent = `${explanation} — الصواب: (${optionsList[q.answer]}).`;
 }
 
-function scheduleNextQuestion() {
-    autoNextTimeout = setTimeout(() => {
-        if (currentQuestionIndex + 1 < currentQuizQuestions.length) {
-            currentQuestionIndex++;
-            renderQuestion();
-        } else {
-            showResults();
-        }
-    }, 1900);
+// مهلة الانتقال: الإجابة الصحيحة ثانيتان، والخاطئة أو انتهاء الوقت 5 ثوانٍ على الأقل
+// (تزيد حسب طول التعليق حتى 9 ثوانٍ) ليقرأ الطالب الإجابة الصحيحة، مع عدّ تنازلي وزر «التالي»
+let autoNextTick = null;
+function nextQuestionDelay(isCorrect) {
+    if (isCorrect) return 2;
+    const q = currentQuizQuestions[currentQuestionIndex] || {};
+    const len = String(q.explanation || '').length + String((q.options || [])[q.answer] || '').length;
+    return Math.min(9, 5 + Math.floor(len / 90));
+}
+
+function goNextQuestionNow() {
+    if (autoNextTimeout) clearTimeout(autoNextTimeout);
+    if (autoNextTick) clearInterval(autoNextTick);
+    autoNextTimeout = null; autoNextTick = null;
+    if (currentQuestionIndex + 1 < currentQuizQuestions.length) {
+        currentQuestionIndex++;
+        renderQuestion();
+    } else {
+        showResults();
+    }
+}
+
+function scheduleNextQuestion(isCorrect) {
+    if (autoNextTimeout) clearTimeout(autoNextTimeout);
+    if (autoNextTick) clearInterval(autoNextTick);
+    let left = nextQuestionDelay(isCorrect === true);
+    const isLast = currentQuestionIndex + 1 >= currentQuizQuestions.length;
+    const cnt = document.getElementById('feedbackCount');
+    const skip = document.getElementById('feedbackSkip');
+    if (skip) skip.textContent = isLast ? 'النتيجة ←' : 'التالي ←';
+    const show = () => { if (cnt) cnt.textContent = (isLast ? 'تظهر النتيجة بعد ' : 'السؤال التالي بعد ') + left + ' ث'; };
+    show();
+    autoNextTick = setInterval(() => { left--; if (left > 0) show(); }, 1000);
+    autoNextTimeout = setTimeout(goNextQuestionNow, left * 1000);
 }
 
 
@@ -177,12 +203,14 @@ function quizBack(fromHistory) {
     stopTimer();
     if (fromHistory !== true) { try { if (history.state && history.state.mhQuiz) history.back(); } catch (e) {} }
     if (autoNextTimeout) clearTimeout(autoNextTimeout);
+    if (autoNextTick) clearInterval(autoNextTick);
     const c = lastQuizConfig || {};
     const routes = {
         surah: () => openSurahSelector(),
         juz: () => openJuzSelector(),
         cumulative: () => openCumulativeSelector(),
         asbab: () => openAsbabSelector(),
+        stories: () => openStoriesSelector(),
         tajweed: () => openTajweedSelector(),
         meanings_juz: () => openMeaningsSelector(),
         mutashabihat_juz: () => openMutashabihatSelector(),
